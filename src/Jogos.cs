@@ -137,6 +137,8 @@ namespace OtimizadorJogos
     public class GameEntry
     {
         public string Id, Nome, Proc, Glyph = "";
+        public string[] Alt = new string[0];                  // launcher/cliente (ex.: cliente do LoL antes da partida)
+        public string[] Keys = new string[0];                 // nomes como aparecem em "Aplicativos instalados"
         public Func<VideoProfile> Video;                      // null = sem perfil de vídeo (configura dentro do jogo)
         public Func<bool> Running;
     }
