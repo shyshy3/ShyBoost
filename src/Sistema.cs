@@ -64,12 +64,33 @@ namespace OtimizadorJogos
         public static bool IsNewer(UpdateInfo i) { return i != null && !string.IsNullOrEmpty(i.Url) && i.Ver > Current(); }
 
         // Baixa a versão nova e troca o .exe depois que o app fechar
-        public static void Install(UpdateInfo i)
+        // Texto do que mudou, sem as linhas técnicas do commit
+        public static List<string> CleanNotes(string notas)
+        {
+            return (notas ?? "").Split('\n').Select(x => x.TrimEnd('\r').Trim())
+                .Where(x => x.Length > 0 && !x.StartsWith("Co-Authored-By", StringComparison.OrdinalIgnoreCase) && !x.StartsWith("Claude-Session", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        // Baixa a versão nova avisando o progresso (0 a 100)
+        public static string Download(UpdateInfo i, Action<int> progress)
+        {
+            string tmp = IOPath.Combine(IOPath.GetTempPath(), AppInfo.Id + "_novo.exe");
+            using (var wc = Client())
+            {
+                wc.DownloadProgressChanged += (s, e) => progress(e.ProgressPercentage);
+                wc.DownloadFileTaskAsync(new Uri(i.Url), tmp).Wait();
+            }
+            if (new FileInfo(tmp).Length < 50000) throw new Exception("o arquivo baixado veio incompleto.");
+            return tmp;
+        }
+
+        public static void Install(UpdateInfo i) { Apply(Download(i, p => { })); }
+
+        // Troca o .exe depois que o app fechar e abre a versão nova
+        public static void Apply(string tmp)
         {
             string exe = Process.GetCurrentProcess().MainModule.FileName;
-            string tmp = IOPath.Combine(IOPath.GetTempPath(), AppInfo.Id + "_novo.exe");
-            using (var wc = Client()) wc.DownloadFile(i.Url, tmp);
-            if (new FileInfo(tmp).Length < 50000) throw new Exception("o arquivo baixado veio incompleto.");
             string cmd = IOPath.Combine(IOPath.GetTempPath(), AppInfo.Id + "_atualizar.cmd");
             File.WriteAllText(cmd,
                 "@echo off\r\n" +

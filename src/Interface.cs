@@ -113,6 +113,7 @@ namespace OtimizadorJogos
             Window = (Window)XamlReader.Parse(Xaml.Main);
             Window.Title = AppInfo.Nome;
             ((TextBlock)Window.FindName("Credit")).Text = AppInfo.Nome + " " + AppInfo.Versao + "  •  feito por " + AppInfo.Autor;
+            InitOverlay();
             logoHost = (ContentControl)Window.FindName("LogoHost");
             wordHost = (ContentControl)Window.FindName("WordHost");
             ApplyTheme(Themes.Load());
@@ -485,7 +486,7 @@ namespace OtimizadorJogos
             {
                 if (on && s.Risky)
                 {
-                    var r = MessageBox.Show(s.Title + "\n\n" + s.Rec.ToUpperInvariant() + ": " + s.Cuidado + "\n\nAplicar mesmo assim?", AppInfo.Nome,
+                    var r = Dlg(s.Title + "\n\n" + s.Rec.ToUpperInvariant() + ": " + s.Cuidado + "\n\nAplicar mesmo assim?", AppInfo.Nome,
                                             MessageBoxButton.YesNo, s.Rec == Recs.Nao ? MessageBoxImage.Warning : MessageBoxImage.Question);
                     if (r != MessageBoxResult.Yes) { Refresh(); return; }
                 }
@@ -839,7 +840,7 @@ namespace OtimizadorJogos
                     {
                         bool on = cb.IsChecked == true;
                         if (on && kind == "def" &&
-                            MessageBox.Show("Tirar a pasta deste jogo da verificação do Defender?\n\n" + System.IO.Path.GetDirectoryName(exe) + "\n\nSe um vírus entrar nela, o Defender não vai ver.", AppInfo.Nome,
+                            Dlg("Tirar a pasta deste jogo da verificação do Defender?\n\n" + System.IO.Path.GetDirectoryName(exe) + "\n\nSe um vírus entrar nela, o Defender não vai ver.", AppInfo.Nome,
                                             MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) { Refresh(); return; }
                         try
                         {
@@ -916,7 +917,7 @@ namespace OtimizadorJogos
             if (list.Any(x => x.Restart)) sb.Append("\nAlguns só valem depois de reiniciar o PC.\n");
             if (!restoreDone) sb.Append("\nDica: crie um ponto de restauração antes (botão no topo).\n");
             sb.Append("\nContinuar?");
-            if (MessageBox.Show(sb.ToString(), title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (Dlg(sb.ToString(), title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             RunMany(list, true, title);
         }
 
@@ -924,7 +925,7 @@ namespace OtimizadorJogos
         {
             if (list.Count == 0) { Status("Nada para desfazer em " + what + "."); return; }
             string msg = "Desfazer " + list.Count + " ajuste(s) em " + what + "?\n\nCada um volta para o valor que estava antes de você aplicar (ou para o padrão do Windows).";
-            if (MessageBox.Show(msg, "Desfazer", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (Dlg(msg, "Desfazer", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             RunMany(list, false, "Desfazer");
         }
 
@@ -969,22 +970,9 @@ namespace OtimizadorJogos
             }
         }
 
-        async void InstallUpdate()
+        void InstallUpdate()
         {
-            if (update == null) return;
-            string notas = string.IsNullOrWhiteSpace(update.Notas) ? "" : "\n\nO que mudou:\n" + update.Notas;
-            if (notas.Length > 900) notas = notas.Substring(0, 900) + "...";
-            if (MessageBox.Show("Atualizar o " + AppInfo.Nome + " da versão " + AppInfo.Versao + " para " + update.Ver + "?" + notas + "\n\nO app fecha e abre de novo sozinho.",
-                                AppInfo.Nome, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-            Window.Cursor = Cursors.Wait;
-            statusTb.Text = "Baixando a versão " + update.Ver + "...";
-            string err = null;
-            var info = update;
-            await Task.Run(() => { try { Updater.Install(info); } catch (Exception ex) { err = ex.Message; } });
-            Window.Cursor = null;
-            if (err != null) { Status("Não consegui atualizar: " + err, true); return; }
-            Log.Write("Atualizando para a versão " + info.Ver + ".");
-            Application.Current.Shutdown();
+            if (update != null) ShowUpdateDialog(update);
         }
 
         void BuildAparencia()
@@ -1238,7 +1226,7 @@ namespace OtimizadorJogos
                 var tg = Toggle(it.Enabled, v =>
                 {
                     if (!v && item.Classe == "manter" &&
-                        MessageBox.Show(item.Name + " é de segurança, áudio, touchpad, driver ou do fabricante. Desligar pode fazer algo parar de funcionar.\n\nDesligar mesmo assim?", AppInfo.Nome,
+                        Dlg(item.Name + " é de segurança, áudio, touchpad, driver ou do fabricante. Desligar pode fazer algo parar de funcionar.\n\nDesligar mesmo assim?", AppInfo.Nome,
                                         MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) { Refresh(); return; }
                     try { Startup.SetEnabled(item, v); Status("Inicialização, " + item.Name + ": " + (v ? "ativado." : "desativado.")); }
                     catch (Exception ex) { Status("Erro: " + ex.Message, true); }
@@ -1273,7 +1261,7 @@ namespace OtimizadorJogos
                 string msg = lv == null
                     ? "Voltar todos os serviços para como estavam antes?"
                     : "Aplicar o nível " + nome + "?\n\nVocê perde: " + lv.Perde + "\n\nVale depois de reiniciar. Dá para voltar a qualquer momento.";
-                if (MessageBox.Show(msg, AppInfo.Nome, MessageBoxButton.YesNo, lv != null && lv.Rec == Recs.Leia ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                if (Dlg(msg, AppInfo.Nome, MessageBoxButton.YesNo, lv != null && lv.Rec == Recs.Leia ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes) return;
                 Window.Cursor = Cursors.Wait;
                 string res = null;
                 await Task.Run(() =>
@@ -1297,7 +1285,7 @@ namespace OtimizadorJogos
         {
             var sel = BuiltinApps.Catalog.Where(a => appSel.Contains(a.Pacote)).ToList();
             if (sel.Count == 0) return;
-            if (MessageBox.Show("Remover estes apps?\n\n" + string.Join("\n", sel.Select(a => "  - " + a.Nome)) + "\n\nDá para reinstalar pela Microsoft Store.", AppInfo.Nome,
+            if (Dlg("Remover estes apps?\n\n" + string.Join("\n", sel.Select(a => "  - " + a.Nome)) + "\n\nDá para reinstalar pela Microsoft Store.", AppInfo.Nome,
                                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             Window.Cursor = Cursors.Wait;
             statusTb.Text = "Removendo apps...";
@@ -1341,7 +1329,7 @@ namespace OtimizadorJogos
                      "Pode levar de 5 a 20 minutos. Depois disso, não dá para desinstalar as atualizações que já estão instaladas.",
                      Btn("Executar", async () =>
                      {
-                         if (MessageBox.Show("Limpar componentes antigos do Windows agora?\n\nPode levar de 5 a 20 minutos. Você pode continuar usando o PC.", AppInfo.Nome,
+                         if (Dlg("Limpar componentes antigos do Windows agora?\n\nPode levar de 5 a 20 minutos. Você pode continuar usando o PC.", AppInfo.Nome,
                                              MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
                          statusTb.Text = "Limpando componentes do Windows (DISM)... pode demorar.";
                          int rc = await Task.Run(() => Fixes.DismCleanup());
@@ -1354,7 +1342,7 @@ namespace OtimizadorJogos
             var sel = Cleaner.Targets.Where(t => t.Sel).ToList();
             if (sel.Count == 0) { Status("Nada selecionado para limpar."); return; }
             string msg = "Vou apagar:\n\n" + string.Join("\n", sel.Select(t => "  - " + t.Nome)) + "\n\nContinuar?";
-            if (MessageBox.Show(msg, "Confirmar limpeza", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (Dlg(msg, "Confirmar limpeza", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             Window.Cursor = Cursors.Wait;
             statusTb.Text = "Limpando...";
             long freed = 0;
@@ -1366,7 +1354,7 @@ namespace OtimizadorJogos
 
         async void CreateRestorePoint()
         {
-            if (MessageBox.Show("Criar um ponto de restauração agora?\nPode levar até 1 minuto.", "Ponto de restauração", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (Dlg("Criar um ponto de restauração agora?\nPode levar até 1 minuto.", "Ponto de restauração", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             Window.Cursor = Cursors.Wait;
             statusTb.Text = "Criando ponto de restauração...";
             string err = null;

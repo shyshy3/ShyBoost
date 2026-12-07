@@ -262,7 +262,7 @@ namespace OtimizadorJogos
     </Canvas>
 
     <!-- Menu lateral -->
-    <Border Background='{DynamicResource SideBrush}' BorderBrush='#14FFFFFF' BorderThickness='0,0,1,0'>
+    <Border x:Name='SideHost' Background='{DynamicResource SideBrush}' BorderBrush='#14FFFFFF' BorderThickness='0,0,1,0'>
       <DockPanel Margin='14,20,14,14'>
         <StackPanel DockPanel.Dock='Top' Orientation='Horizontal' Margin='4,0,0,26'>
           <ContentControl x:Name='LogoHost' Margin='0,0,10,0' VerticalAlignment='Center'/>
@@ -297,7 +297,7 @@ namespace OtimizadorJogos
     </Border>
 
     <!-- Conteúdo -->
-    <Grid Grid.Column='1'>
+    <Grid x:Name='MainHost' Grid.Column='1'>
       <Grid.RowDefinitions>
         <RowDefinition Height='Auto'/>
         <RowDefinition Height='*'/>
@@ -349,6 +349,9 @@ namespace OtimizadorJogos
         </DockPanel>
       </Border>
     </Grid>
+
+    <!-- Janelas de aviso do próprio app -->
+    <Border x:Name='Overlay' Grid.ColumnSpan='2' Visibility='Collapsed' Background='#A6080614'/>
   </Grid>
 </Window>";
     }

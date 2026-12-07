@@ -324,7 +324,7 @@ namespace OtimizadorJogos
             if (recs.Count == 0 && !doTemp && low.Count == 0)
             {
                 Status("Seu PC já está otimizado: todos os ajustes recomendados estão aplicados.");
-                MessageBox.Show("Tudo certo! Todos os ajustes recomendados já estão aplicados.\n\nQuer ir além? Veja os perfis Competitivo e Extremo em Otimização → Input Lag (leia os avisos).", AppInfo.Nome, MessageBoxButton.OK, MessageBoxImage.Information);
+                Dlg("Tudo certo! Todos os ajustes recomendados já estão aplicados.\n\nQuer ir além? Veja os perfis Competitivo e Extremo em Otimização → Input Lag (leia os avisos).", AppInfo.Nome, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             var sb = new StringBuilder("O " + AppInfo.Nome + " vai:\n");
@@ -341,12 +341,12 @@ namespace OtimizadorJogos
             if (!restoreDone)
             {
                 sb.Append("\n\nCriar um ponto de restauração antes? (recomendado)\nSim = criar e otimizar   •   Não = só otimizar");
-                r = MessageBox.Show(sb.ToString(), "Otimizar agora", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+                r = Dlg(sb.ToString(), "Otimizar agora", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
                 if (r == MessageBoxResult.Cancel) return;
             }
             else
             {
-                r = MessageBox.Show(sb.ToString(), "Otimizar agora", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+                r = Dlg(sb.ToString(), "Otimizar agora", MessageBoxButton.OKCancel, MessageBoxImage.Question);
                 if (r != MessageBoxResult.OK) return;
             }
 
@@ -375,7 +375,7 @@ namespace OtimizadorJogos
             foreach (var e in errs) Log.Write("Erro: " + e);
             string sum = "Pronto! " + ok + " ajuste(s) aplicado(s)" + (doTemp ? ", " + Util.Fmt(freed) + " liberados" : "") + (low.Count > 0 ? ", monitor no máximo" : "") + ".";
             Status(sum + (restart ? " Reinicie o PC para valer tudo." : ""), errs.Count > 0);
-            MessageBox.Show(sum + (errs.Count > 0 ? "\n\n" + errs.Count + " item(ns) deram erro (veja o histórico)." : "") + (restart ? "\n\nAlguns ajustes só valem depois de reiniciar o PC." : ""),
+            Dlg(sum + (errs.Count > 0 ? "\n\n" + errs.Count + " item(ns) deram erro (veja o histórico)." : "") + (restart ? "\n\nAlguns ajustes só valem depois de reiniciar o PC." : ""),
                             AppInfo.Nome, MessageBoxButton.OK, MessageBoxImage.Information);
             Refresh();
         }
@@ -544,7 +544,7 @@ namespace OtimizadorJogos
                 Grid.SetColumn(ram, 2); g.Children.Add(ram);
                 var kill = Btn("Fechar", () =>
                 {
-                    if (MessageBox.Show("Fechar " + name + "?\n\nSe tiver algo não salvo nele, você perde.", AppInfo.Nome, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                    if (Dlg("Fechar " + name + "?\n\nSe tiver algo não salvo nele, você perde.", AppInfo.Nome, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
                     int n = 0;
                     foreach (var p in Process.GetProcessesByName(name)) { try { p.Kill(); n++; } catch { } }
                     Status(name + ": " + n + " processo(s) fechado(s).");
@@ -678,7 +678,7 @@ namespace OtimizadorJogos
 
         async void UndoEverything()
         {
-            if (MessageBox.Show("Desfazer TODOS os ajustes e voltar os serviços para como estavam?\n\nVocê vai precisar reiniciar o PC depois.", AppInfo.Nome,
+            if (Dlg("Desfazer TODOS os ajustes e voltar os serviços para como estavam?\n\nVocê vai precisar reiniciar o PC depois.", AppInfo.Nome,
                                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
             Window.Cursor = Cursors.Wait;
             statusTb.Text = "Desfazendo tudo...";
