@@ -1,4 +1,4 @@
-// Shy Boost - janelas de aviso e confirmação dentro do próprio app (no lugar das caixas do Windows)
+﻿// Shy Boost - janelas de aviso e confirmação dentro do próprio app (no lugar das caixas do Windows)
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -93,7 +93,8 @@ namespace OtimizadorJogos
         }
 
         // Igual ao MessageBox.Show, mas desenhado no app. Espera a resposta antes de continuar.
-        MessageBoxResult Dlg(string msg, string title, MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxImage img = MessageBoxImage.Information)
+        MessageBoxResult Dlg(string msg, string title, MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxImage img = MessageBoxImage.Information,
+                             string yes = null, string no = null, string cancel = null, string ok = null)
         {
             if (overlay == null || dialogOpen) return MessageBox.Show(msg, title, buttons, img);
 
@@ -119,14 +120,15 @@ namespace OtimizadorJogos
             var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
             DockPanel.SetDock(bar, Dock.Bottom);
             var defs = new List<Tuple<string, MessageBoxResult, bool>>();
-            if (buttons == MessageBoxButton.OK) defs.Add(Tuple.Create("OK", MessageBoxResult.OK, true));
-            if (buttons == MessageBoxButton.OKCancel) { defs.Add(Tuple.Create("Cancelar", MessageBoxResult.Cancel, false)); defs.Add(Tuple.Create("Continuar", MessageBoxResult.OK, true)); }
-            if (buttons == MessageBoxButton.YesNo) { defs.Add(Tuple.Create("Não", MessageBoxResult.No, false)); defs.Add(Tuple.Create("Sim", MessageBoxResult.Yes, true)); }
+            string tYes = yes ?? "Sim", tNo = no ?? "Não", tCancel = cancel ?? "Cancelar", tOk = ok ?? (buttons == MessageBoxButton.OK ? "OK" : "Continuar");
+            if (buttons == MessageBoxButton.OK) defs.Add(Tuple.Create(tOk, MessageBoxResult.OK, true));
+            if (buttons == MessageBoxButton.OKCancel) { defs.Add(Tuple.Create(tCancel, MessageBoxResult.Cancel, false)); defs.Add(Tuple.Create(tOk, MessageBoxResult.OK, true)); }
+            if (buttons == MessageBoxButton.YesNo) { defs.Add(Tuple.Create(tNo, MessageBoxResult.No, false)); defs.Add(Tuple.Create(tYes, MessageBoxResult.Yes, true)); }
             if (buttons == MessageBoxButton.YesNoCancel)
             {
-                defs.Add(Tuple.Create("Cancelar", MessageBoxResult.Cancel, false));
-                defs.Add(Tuple.Create("Não", MessageBoxResult.No, false));
-                defs.Add(Tuple.Create("Sim", MessageBoxResult.Yes, true));
+                defs.Add(Tuple.Create(tCancel, MessageBoxResult.Cancel, false));
+                defs.Add(Tuple.Create(tNo, MessageBoxResult.No, false));
+                defs.Add(Tuple.Create(tYes, MessageBoxResult.Yes, true));
             }
             MessageBoxResult primary = defs.Last().Item2;
             foreach (var d in defs)

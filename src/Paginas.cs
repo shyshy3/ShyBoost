@@ -174,8 +174,11 @@ namespace OtimizadorJogos
             stRow.Children.Add(Text("Otimização em " + pct + "%  ·  " + recOk + " de " + recTotal + " recomendações aplicadas", 12, Cor.Sub));
             left.Children.Add(stRow);
             left.Children.Add(HeroButton("OTIMIZAR AGORA", "\uE945", OptimizeNow));
+            var hx = Text("Aplica os ajustes com selo Recomendado, limpa os arquivos temporários e coloca o monitor na taxa máxima. Antes, você vê a lista e confirma.", 11.5, Cor.Sub);
+            hx.MaxWidth = 380; hx.HorizontalAlignment = HorizontalAlignment.Left; hx.Margin = new Thickness(4, 12, 0, 0);
+            left.Children.Add(hx);
             var link = new TextBlock { Text = "Ver o que vai mudar  →", FontSize = 12, Foreground = B(Cor.Accent), Cursor = Cursors.Hand, Margin = new Thickness(6, 12, 0, 0) };
-            link.MouseLeftButtonUp += (s, e) => GoOpt("Rec");
+            link.MouseLeftButtonUp += (s, e) => OptimizeNow();
             left.Children.Add(link);
             heroGrid.Children.Add(left);
             var art = HeroArt(); Grid.SetColumn(art, 2); heroGrid.Children.Add(art);
@@ -199,13 +202,14 @@ namespace OtimizadorJogos
             var th = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
             th.Children.Add(Icon("\uEA80", 16, "#FFD66B"));
             var tt = Text("Dicas do Shy Boost", 13, Cor.Text, true); tt.Margin = new Thickness(8, 0, 0, 0); th.Children.Add(tt);
+            th.ToolTip = "Dicas rápidas para jogar melhor. Trocam sozinhas a cada poucos segundos.";
             tip.Children.Add(th); tip.Children.Add(tipText); tip.Children.Add(dots);
             right.Children.Add(Glass(tip, 16, 18));
 
             var mj = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             var mjIc = Icon("\uE7FC", 30, "#FFFFFF"); mjIc.Margin = new Thickness(0, 2, 0, 6); mj.Children.Add(mjIc);
             var mjT = Text("Modo Jogo", 15, "#FFFFFF", true); mjT.HorizontalAlignment = HorizontalAlignment.Center; mj.Children.Add(mjT);
-            var mjS = Text(mjOn ? "Ligado: o PC vai ao máximo quando um jogo abre." : "Desligado. Toque para ligar.", 11.5, "#E9E6FF"); mjS.TextAlignment = TextAlignment.Center; mj.Children.Add(mjS);
+            var mjS = Text((mjOn ? "Ligado. " : "Desligado. ") + "Quando um jogo abre, ele ganha prioridade alta e o PC vai para o máximo de desempenho." + (mjOn ? "" : " Toque para configurar."), 11.5, "#E9E6FF"); mjS.TextAlignment = TextAlignment.Center; mj.Children.Add(mjS);
             var mjCard = Tile(Grad(theme.A, theme.B2), "Jogos", mj);
             mjCard.Margin = new Thickness(0, 10, 0, 0);
             right.Children.Add(mjCard);
@@ -233,7 +237,7 @@ namespace OtimizadorJogos
 
             var falta = new StackPanel();
             var fh = ColsW(1, -200);
-            fh.Children.Add(CardHead("\uE734", "O que falta no seu PC"));
+            fh.Children.Add(CardHead("\uE734", "O que falta no seu PC", "Sugestões para o seu PC. Cada botão faz só aquele item."));
             var fc = Text(rowsMissing.Count == 0 ? "" : rowsMissing.Count + " sugestão(ões)", 11.5, Cor.Sub); fc.HorizontalAlignment = HorizontalAlignment.Right;
             Grid.SetColumn(fc, 1); fh.Children.Add(fc);
             falta.Children.Add(fh);
@@ -266,7 +270,7 @@ namespace OtimizadorJogos
             row.Margin = new Thickness(0, 14, 0, 0);
 
             var stc = new StackPanel();
-            stc.Children.Add(CardHead("\uE7F4", "Status do PC"));
+            stc.Children.Add(CardHead("\uE7F4", "Status do PC", "Quanto dos ajustes recomendados já está aplicado."));
             var sr = new StackPanel { Orientation = Orientation.Horizontal };
             sr.Children.Add(ScoreRing(score, 96, pct + "%", null));
             var srt = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
@@ -280,13 +284,13 @@ namespace OtimizadorJogos
             row.Children.Add(Glass(stc));
 
             var res = new StackPanel();
-            res.Children.Add(CardHead("\uE950", "Uso de recursos"));
+            res.Children.Add(CardHead("\uE950", "Uso de recursos", "Quanto o PC está usando agora. Atualiza sozinho."));
             var resRows = new StackPanel();
             res.Children.Add(resRows);
             var resCard = Glass(res); Grid.SetColumn(resCard, 2); row.Children.Add(resCard);
 
             var at = new StackPanel();
-            at.Children.Add(CardHead("\uE945", "Atalhos rápidos"));
+            at.Children.Add(CardHead("\uE945", "Atalhos rápidos", "As tarefas mais usadas, a um clique."));
             at.Children.Add(Shortcut("\uE74D", "Limpar arquivos temporários", () => Go("Limpeza")));
             at.Children.Add(Shortcut("\uE7E8", "Gerenciar inicialização", () => GoOpt("Servicos")));
             at.Children.Add(Shortcut("\uE895", "Verificar atualizações", () => CheckUpdate(false)));
@@ -315,13 +319,20 @@ namespace OtimizadorJogos
             };
         }
 
-        FrameworkElement CardHead(string glyph, string title)
+        FrameworkElement CardHead(string glyph, string title, string sub = null)
         {
-            var h = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
+            var v = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+            var h = new StackPanel { Orientation = Orientation.Horizontal };
             h.Children.Add(Icon(glyph, 15, Cor.Accent));
             var t = Text(title, 13.5, Cor.Text, true); t.Margin = new Thickness(9, 0, 0, 0);
             h.Children.Add(t);
-            return h;
+            v.Children.Add(h);
+            if (sub != null)
+            {
+                var d = Text(sub, 11, Cor.Sub); d.Margin = new Thickness(24, 3, 0, 0);
+                v.Children.Add(d);
+            }
+            return v;
         }
 
         FrameworkElement ResourceRow(string name, double v, double temp)
@@ -401,26 +412,29 @@ namespace OtimizadorJogos
                 Dlg("Tudo certo! Todos os ajustes recomendados já estão aplicados.\n\nQuer ir além? Veja os perfis Competitivo e Extremo em Otimização → Input Lag (leia os avisos).", AppInfo.Nome, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            var sb = new StringBuilder("O " + AppInfo.Nome + " vai:\n");
+            var sb = new StringBuilder("Isto é o que o OTIMIZAR AGORA vai fazer no seu PC:\n");
             if (recs.Count > 0)
             {
-                sb.Append("\n• Aplicar " + recs.Count + " ajuste(s) recomendado(s):\n");
-                foreach (var x in recs.Take(12)) sb.Append("     - " + x.Title + "\n");
-                if (recs.Count > 12) sb.Append("     ... e mais " + (recs.Count - 12) + "\n");
+                sb.Append("\nAJUSTES RECOMENDADOS (" + recs.Count + ")\n");
+                foreach (var x in recs) sb.Append("• " + x.Title + "\n   " + x.Desc + "\n");
             }
-            if (doTemp) sb.Append("\n• Limpar arquivos temporários (" + Util.Fmt(temp) + ")\n");
-            foreach (var m in low) sb.Append("\n• Colocar o monitor " + m.Device.Replace(@"\\.\", "") + " em " + m.MaxHz + " Hz (hoje: " + m.Hz + " Hz)\n");
+            if (doTemp) sb.Append("\nLIMPEZA\n• Apagar arquivos temporários (" + Util.Fmt(temp) + ")\n   Restos de instalações e programas. Seguro.\n");
+            if (low.Count > 0)
+            {
+                sb.Append("\nMONITOR\n");
+                foreach (var m in low) sb.Append("• " + m.Device.Replace(@"\\.\", "") + ": de " + m.Hz + " Hz para " + m.MaxHz + " Hz\n   Abaixo do máximo, o jogo parece travado mesmo com FPS alto.\n");
+            }
             sb.Append("\nSó entram itens com selo Recomendado. Os ajustes podem ser desfeitos depois (a limpeza não).");
             MessageBoxResult r;
             if (!restoreDone)
             {
-                sb.Append("\n\nCriar um ponto de restauração antes? (recomendado)\nSim = criar e otimizar   •   Não = só otimizar");
-                r = Dlg(sb.ToString(), "Otimizar agora", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+                sb.Append("\n\nRecomendado: criar um ponto de restauração antes, para poder voltar o Windows como está agora.");
+                r = Dlg(sb.ToString(), "O que vai mudar", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, "Criar ponto e otimizar", "Otimizar sem ponto", "Agora não");
                 if (r == MessageBoxResult.Cancel) return;
             }
             else
             {
-                r = Dlg(sb.ToString(), "Otimizar agora", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+                r = Dlg(sb.ToString(), "O que vai mudar", MessageBoxButton.OKCancel, MessageBoxImage.Question, null, null, "Agora não", "Otimizar agora");
                 if (r != MessageBoxResult.OK) return;
             }
 
