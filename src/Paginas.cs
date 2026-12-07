@@ -177,9 +177,6 @@ namespace OtimizadorJogos
             var hx = Text("Aplica os ajustes com selo Recomendado, limpa os arquivos temporários e coloca o monitor na taxa máxima. Antes, você vê a lista e confirma.", 11.5, Cor.Sub);
             hx.MaxWidth = 380; hx.HorizontalAlignment = HorizontalAlignment.Left; hx.Margin = new Thickness(4, 12, 0, 0);
             left.Children.Add(hx);
-            var link = new TextBlock { Text = "Ver o que vai mudar  →", FontSize = 12, Foreground = B(Cor.Accent), Cursor = Cursors.Hand, Margin = new Thickness(6, 12, 0, 0) };
-            link.MouseLeftButtonUp += (s, e) => OptimizeNow();
-            left.Children.Add(link);
             heroGrid.Children.Add(left);
             var art = HeroArt(); Grid.SetColumn(art, 2); heroGrid.Children.Add(art);
             var hero = Glass(heroGrid, 26, 22);
@@ -224,20 +221,26 @@ namespace OtimizadorJogos
                 {
                     var mon = m;
                     rowsMissing.Add(MissingRow("\uE7F4", Cor.Yellow, "Monitor em " + m.Hz + " Hz (pode " + m.MaxHz + " Hz)", "Abaixo do máximo, o jogo parece travado mesmo com FPS alto.",
-                                               "Usar " + m.MaxHz + " Hz", () => { Native.SetHz(mon.Device, mon.MaxHz); Status("Monitor em " + mon.MaxHz + " Hz."); Refresh(); }));
+                                               "Usar " + m.MaxHz + " Hz", () => { Native.SetHz(mon.Device, mon.MaxHz); Status("Monitor em " + mon.MaxHz + " Hz."); Refresh(); },
+                                               InfoBox("O monitor consegue mostrar " + m.MaxHz + " imagens por segundo, mas o Windows está mandando só " + m.Hz + ". Mesmo com FPS alto no jogo, a tela só atualiza " + m.Hz + " vezes por segundo, e a imagem parece menos fluida.",
+                                                       "Nenhum. Se a tela piscar ou ficar preta, espere 15 segundos que o Windows volta sozinho.")));
                 }
-            if (!mjOn) rowsMissing.Add(MissingRow("\uE7FC", Cor.Yellow, "Modo Jogo desligado", "Liga sozinho quando um jogo abre: prioridade alta e energia no máximo.", "Ver", () => Go("Jogos")));
+            if (!mjOn) rowsMissing.Add(MissingRow("\uE7FC", Cor.Yellow, "Modo Jogo desligado", "Liga sozinho quando um jogo abre: prioridade alta e energia no máximo.", "Ver", () => Go("Jogos"),
+                                           InfoBox("Quando um jogo da lista abre, o jogo ganha prioridade alta no processador, o modo de energia vai para Melhor desempenho e os programas que você marcar (OneDrive, Spotify...) fecham. Quando o jogo fecha, tudo volta.",
+                                                   "Roda escondido junto com o Windows e gasta quase nada. Você escolhe o que ele fecha.")));
             foreach (var ms in missing)
             {
                 var item = ms;
-                rowsMissing.Add(MissingRow(GlyphOf(item), Cor.Green, item.Title, item.Desc, "Aplicar", () => { RunSet(item, true); Refresh(); }));
+                rowsMissing.Add(MissingRow(GlyphOf(item), Cor.Green, item.Title, item.Desc, "Aplicar", () => { RunSet(item, true); Refresh(); }, Explain(item)));
             }
-            if (temp > 500L * 1048576) rowsMissing.Add(MissingRow("\uE74D", Cor.Blue, Util.Fmt(temp) + " em arquivos temporários", "Restos de instalações que podem ser apagados com segurança.", "Limpar", () => Go("Limpeza")));
-            if (startupOn > 10) rowsMissing.Add(MissingRow("\uE7E8", Cor.Blue, startupOn + " programas abrem com o Windows", "Desligar os que você não usa deixa o PC pronto mais rápido.", "Ver", () => GoOpt("Servicos")));
+            if (temp > 500L * 1048576) rowsMissing.Add(MissingRow("\uE74D", Cor.Blue, Util.Fmt(temp) + " em arquivos temporários", "Restos de instalações que podem ser apagados com segurança.", "Limpar", () => Go("Limpeza"),
+                                                       InfoBox("Programas e instaladores deixam arquivos temporários para trás, e eles só ocupam espaço.", "Arquivos que estão em uso são pulados. Na tela Limpeza você escolhe exatamente o que apagar.")));
+            if (startupOn > 10) rowsMissing.Add(MissingRow("\uE7E8", Cor.Blue, startupOn + " programas abrem com o Windows", "Desligar os que você não usa deixa o PC pronto mais rápido.", "Ver", () => GoOpt("Servicos"),
+                                               InfoBox("Cada programa que abre junto com o Windows deixa a inicialização mais lenta e ocupa memória o tempo todo.", "Desligar não desinstala nada. Deixe ligados os marcados como \"Deixe ligado\" (áudio, touchpad, segurança).")));
 
             var falta = new StackPanel();
             var fh = ColsW(1, -200);
-            fh.Children.Add(CardHead("\uE734", "O que falta no seu PC", "Sugestões para o seu PC. Cada botão faz só aquele item."));
+            fh.Children.Add(CardHead("\uE734", "O que falta no seu PC", "Sugestões para o seu PC. Clique numa linha para ver para que serve; cada botão faz só aquele item."));
             var fc = Text(rowsMissing.Count == 0 ? "" : rowsMissing.Count + " sugestão(ões)", 11.5, Cor.Sub); fc.HorizontalAlignment = HorizontalAlignment.Right;
             Grid.SetColumn(fc, 1); fh.Children.Add(fc);
             falta.Children.Add(fh);
@@ -358,10 +361,19 @@ namespace OtimizadorJogos
             return g;
         }
 
-        FrameworkElement MissingRow(string glyph, string color, string title, string desc, string btn, Action click)
+        Border InfoBox(string porque, string atencao)
         {
-            var g = ColsW(-42, 1, -110);
-            g.Margin = new Thickness(0, 0, 0, 0);
+            var sp = new StackPanel();
+            sp.Children.Add(Labeled("Por que ajuda:  ", porque, Cor.Green));
+            var a = Labeled("Atenção:  ", atencao, Cor.Yellow); a.Margin = new Thickness(0, 5, 0, 0);
+            sp.Children.Add(a);
+            return new Border { Background = B(Cor.Inner), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 8, 10, 8), Child = sp };
+        }
+
+        // linha do "O que falta": clique na linha para ver para que serve
+        FrameworkElement MissingRow(string glyph, string color, string title, string desc, string btn, Action click, FrameworkElement details)
+        {
+            var g = ColsW(-42, 1, -22, -110);
             var ic = IconSquare(glyph, color, 30); ic.VerticalAlignment = VerticalAlignment.Center;
             g.Children.Add(ic);
             var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -370,11 +382,29 @@ namespace OtimizadorJogos
             var dd = Text(desc, 11, Cor.Sub); dd.TextWrapping = TextWrapping.NoWrap; dd.TextTrimming = TextTrimming.CharacterEllipsis;
             t.Children.Add(dd);
             Grid.SetColumn(t, 1); g.Children.Add(t);
+            var chev = Icon("\uE70D", 10, Cor.Sub); chev.ToolTip = "Ver para que serve";
+            Grid.SetColumn(chev, 2); g.Children.Add(chev);
             var b = Btn(btn, click, true); b.HorizontalAlignment = HorizontalAlignment.Right; b.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(b, 2); g.Children.Add(b);
-            var row = new Border { Padding = new Thickness(6, 7, 6, 7), CornerRadius = new CornerRadius(10), Child = g, Background = Brushes.Transparent };
+            Grid.SetColumn(b, 3); g.Children.Add(b);
+            var v = new StackPanel();
+            v.Children.Add(g);
+            if (details != null)
+            {
+                details.Margin = new Thickness(42, 8, 0, 2);
+                details.Visibility = Visibility.Collapsed;
+                v.Children.Add(details);
+            }
+            var row = new Border { Padding = new Thickness(6, 7, 6, 7), CornerRadius = new CornerRadius(10), Child = v, Background = Brushes.Transparent, Cursor = Cursors.Hand };
             row.MouseEnter += (s, e) => row.Background = B(Cor.CardHover);
             row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
+            row.MouseLeftButtonUp += (s, e) =>
+            {
+                if (details == null) return;
+                bool open = details.Visibility != Visibility.Visible;
+                details.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+                chev.Text = open ? "\uE70E" : "\uE70D";
+                dd.TextWrapping = open ? TextWrapping.Wrap : TextWrapping.NoWrap;
+            };
             return row;
         }
 
@@ -412,31 +442,9 @@ namespace OtimizadorJogos
                 Dlg("Tudo certo! Todos os ajustes recomendados já estão aplicados.\n\nQuer ir além? Veja os perfis Competitivo e Extremo em Otimização → Input Lag (leia os avisos).", AppInfo.Nome, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            var sb = new StringBuilder("Isto é o que o OTIMIZAR AGORA vai fazer no seu PC:\n");
-            if (recs.Count > 0)
-            {
-                sb.Append("\nAJUSTES RECOMENDADOS (" + recs.Count + ")\n");
-                foreach (var x in recs) sb.Append("• " + x.Title + "\n   " + x.Desc + "\n");
-            }
-            if (doTemp) sb.Append("\nLIMPEZA\n• Apagar arquivos temporários (" + Util.Fmt(temp) + ")\n   Restos de instalações e programas. Seguro.\n");
-            if (low.Count > 0)
-            {
-                sb.Append("\nMONITOR\n");
-                foreach (var m in low) sb.Append("• " + m.Device.Replace(@"\\.\", "") + ": de " + m.Hz + " Hz para " + m.MaxHz + " Hz\n   Abaixo do máximo, o jogo parece travado mesmo com FPS alto.\n");
-            }
-            sb.Append("\nSó entram itens com selo Recomendado. Os ajustes podem ser desfeitos depois (a limpeza não).");
-            MessageBoxResult r;
-            if (!restoreDone)
-            {
-                sb.Append("\n\nRecomendado: criar um ponto de restauração antes, para poder voltar o Windows como está agora.");
-                r = Dlg(sb.ToString(), "O que vai mudar", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, "Criar ponto e otimizar", "Otimizar sem ponto", "Agora não");
-                if (r == MessageBoxResult.Cancel) return;
-            }
-            else
-            {
-                r = Dlg(sb.ToString(), "O que vai mudar", MessageBoxButton.OKCancel, MessageBoxImage.Question, null, null, "Agora não", "Otimizar agora");
-                if (r != MessageBoxResult.OK) return;
-            }
+            int choice = OptimizeDialog(recs, doTemp ? temp : 0, low);
+            if (choice == 0) return;
+            MessageBoxResult r = choice == 2 ? MessageBoxResult.Yes : MessageBoxResult.No;
 
             Window.Cursor = Cursors.Wait;
             int ok = 0; bool restart = false; long freed = 0; var errs = new List<string>();
@@ -445,7 +453,15 @@ namespace OtimizadorJogos
                 statusTb.Text = "Criando ponto de restauração...";
                 string rerr = null;
                 await Task.Run(() => { try { Restore.Create(); } catch (Exception ex) { rerr = ex.Message; } });
-                if (rerr == null) restoreDone = true; else Log.Write("Ponto de restauração falhou: " + rerr);
+                if (rerr == null) restoreDone = true;
+                else
+                {
+                    Log.Write("Ponto de restauração falhou: " + rerr);
+                    Window.Cursor = null;
+                    if (Dlg("Não consegui criar o ponto de restauração:\n" + rerr + "\n\nContinuar a otimização mesmo assim?", "Ponto de restauração", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                            "Continuar sem ponto", "Cancelar") != MessageBoxResult.Yes) { Status("Otimização cancelada."); return; }
+                    Window.Cursor = Cursors.Wait;
+                }
             }
             statusTb.Text = "Otimizando...";
             await Task.Run(() =>

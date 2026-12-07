@@ -160,6 +160,107 @@ namespace OtimizadorJogos
             return result;
         }
 
+        // ---------------------------------------------------------- janela do OTIMIZAR AGORA
+        // 0 = agora não, 1 = otimizar sem restauração, 2 = otimizar com ponto de restauração
+        int OptimizeDialog(List<Setting> recs, long temp, List<MonInfo> low)
+        {
+            if (dialogOpen) return 0;
+            var frame = new DispatcherFrame();
+            int result = 0;
+            var card = DialogCard(600);
+            card.BorderBrush = AccentGrad();
+            card.BorderThickness = new Thickness(1.5);
+            card.Effect = new DropShadowEffect { Color = C(theme.Accent), BlurRadius = 70, ShadowDepth = 0, Opacity = 0.6 };
+            var root = new DockPanel();
+
+            // cabeçalho
+            var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 16) };
+            DockPanel.SetDock(head, Dock.Top);
+            head.Children.Add(LogoMark(46));
+            var ht = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
+            ht.Children.Add(Text("Otimizar agora", 18, Cor.Text, true));
+            ht.Children.Add(Text("Confira o que vai mudar no seu PC antes de continuar.", 12, Cor.Sub));
+            head.Children.Add(ht);
+            root.Children.Add(head);
+
+            // botões
+            var bar = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
+            DockPanel.SetDock(bar, Dock.Bottom);
+            var bNo = Btn("Agora não", () => { result = 0; frame.Continue = false; }, true);
+            var bWithout = Btn("Otimizar sem restauração", () => { result = 1; frame.Continue = false; }, true);
+            var bWith = Btn("Otimizar com ponto de restauração", () => { result = 2; frame.Continue = false; });
+            bWith.Effect = new DropShadowEffect { Color = C(theme.Accent), BlurRadius = 18, ShadowDepth = 0, Opacity = 0.7 };
+            foreach (var b in new[] { bNo, bWithout, bWith }) { b.Margin = new Thickness(8, 0, 0, 6); bar.Children.Add(b); }
+            root.Children.Add(bar);
+
+            // destaque do ponto de restauração
+            var warn = new Border
+            {
+                Background = new LinearGradientBrush(Color.FromArgb(0x33, 0xFB, 0xBF, 0x24), Color.FromArgb(0x14, 0xFB, 0xBF, 0x24), new Point(0, 0), new Point(1, 1)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(0x88, 0xFB, 0xBF, 0x24)), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 16, 0, 0)
+            };
+            var wg = new DockPanel();
+            var wi = Icon("", 22, Cor.Yellow); wi.VerticalAlignment = VerticalAlignment.Top; wi.Margin = new Thickness(0, 2, 12, 0);
+            DockPanel.SetDock(wi, Dock.Left);
+            wg.Children.Add(wi);
+            var wt = new StackPanel();
+            wt.Children.Add(Text(restoreDone ? "Você já criou um ponto de restauração nesta sessão" : "Recomendado: otimize com ponto de restauração", 13.5, Cor.Yellow, true));
+            var wd = Text("O ponto de restauração é uma cópia das configurações do Windows como estão agora. Se alguma mudança não ficar do seu gosto, você volta tudo em poucos cliques. Leva até 1 minuto e não apaga nenhum arquivo seu.", 12, "#EDE6C8");
+            wd.Margin = new Thickness(0, 4, 0, 0);
+            wt.Children.Add(wd);
+            wg.Children.Add(wt);
+            warn.Child = wg;
+            DockPanel.SetDock(warn, Dock.Bottom);
+            root.Children.Add(warn);
+
+            // resumo + lista
+            var body = new StackPanel();
+            var chips = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
+            if (recs.Count > 0) chips.Children.Add(Chip("", recs.Count + " ajuste(s) recomendado(s)"));
+            if (temp > 0) chips.Children.Add(Chip("", "Limpar " + Util.Fmt(temp)));
+            foreach (var m in low) chips.Children.Add(Chip("", "Monitor em " + m.MaxHz + " Hz"));
+            body.Children.Add(chips);
+            foreach (var x in recs)
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 7) };
+                var dot = new Border { Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Background = AccentGrad(), Margin = new Thickness(2, 6, 10, 0), VerticalAlignment = VerticalAlignment.Top };
+                DockPanel.SetDock(dot, Dock.Left);
+                row.Children.Add(dot);
+                var tx = new StackPanel();
+                tx.Children.Add(Text(x.Title, 12.5, Cor.Text, true));
+                tx.Children.Add(Text(x.Desc, 11.5, Cor.Sub));
+                row.Children.Add(tx);
+                body.Children.Add(row);
+            }
+            var note = Text("Só entram itens com selo Recomendado. Os ajustes podem ser desfeitos depois; a limpeza não.", 11.5, Cor.Sub);
+            note.Margin = new Thickness(0, 6, 0, 0);
+            body.Children.Add(note);
+            root.Children.Add(new Border
+            {
+                Background = B(Cor.Inner), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 12, 14, 12),
+                Child = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = Math.Max(140, Window.ActualHeight - 420) }
+            });
+            card.Child = root;
+
+            KeyEventHandler keys = (s, e) => { if (e.Key == Key.Escape) { result = 0; frame.Continue = false; e.Handled = true; } };
+            Window.PreviewKeyDown += keys;
+            OpenOverlay(card);
+            Dispatcher.PushFrame(frame);
+            Window.PreviewKeyDown -= keys;
+            CloseOverlay();
+            return result;
+        }
+
+        Border Chip(string glyph, string text)
+        {
+            var sp = new StackPanel { Orientation = Orientation.Horizontal };
+            sp.Children.Add(Icon(glyph, 11, Cor.Accent));
+            var t = Text(text, 11.5, Cor.Text, true); t.Margin = new Thickness(6, 0, 0, 0);
+            sp.Children.Add(t);
+            return new Border { Background = Tint(Cor.Accent), CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 4, 10, 5), Margin = new Thickness(0, 0, 6, 6), Child = sp };
+        }
+
         // ---------------------------------------------------------- janela de atualização
         void ShowUpdateDialog(UpdateInfo info)
         {
