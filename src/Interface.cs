@@ -136,7 +136,7 @@ namespace OtimizadorJogos
                 { "InputLag",   new PageDef { Title = "Input Lag",     Sub = "Menos atraso entre o clique e a tela. Escolha um perfil e veja o que ele muda.", Build = BuildInputLag } },
                 { "Windows",    new PageDef { Title = "Windows",       Sub = "Ajustes do Windows para jogo, desempenho, privacidade e interface. Cada um pode ser desfeito.", Build = BuildWindows } },
                 { "Servicos",   new PageDef { Title = "Serviços e apps", Sub = "Serviços do Windows, apps de fábrica e o que abre junto com o Windows.", Build = BuildInicializacao } },
-                { "Jogos",      new PageDef { Title = "Jogos",         Sub = "Modo Jogo automático, monitores e dicas para o notebook.", Build = BuildJogosPage } },
+                { "Jogos",      new PageDef { Title = "Jogos",         Sub = "Abra um jogo e aplique um perfil pronto de desempenho, ou ajuste cada opção.", Build = BuildJogosPage } },
                 { "Limpeza",    new PageDef { Title = "Limpeza",       Sub = "Veja quanto espaço dá para liberar e escolha exatamente o que apagar.", Build = BuildLimpeza } },
                 { "Monitor",    new PageDef { Title = "Monitoramento", Sub = "Processador, placa de vídeo, memória e disco em tempo real.", Build = BuildMonitor } },
                 { "Config",     new PageDef { Title = "Configurações", Sub = "Preferências, temas de cores e opções avançadas.", Build = BuildConfig } }
@@ -426,6 +426,7 @@ namespace OtimizadorJogos
         void Show(string name)
         {
             bool changed = name != current;
+            if (changed && name != "Jogos") gameView = null;
             double offset = scroll.VerticalOffset;
             current = name;
             version++;

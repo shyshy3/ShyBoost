@@ -557,8 +557,8 @@ namespace OtimizadorJogos
         // =============================================================== JOGOS
         void BuildJogosPage()
         {
-            BuildModoJogo();
-            BuildTela();
+            if (gameView != null) BuildGameDetail(gameView);
+            else BuildGameList();
         }
 
         // =============================================================== MONITORAMENTO

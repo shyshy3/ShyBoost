@@ -227,6 +227,20 @@ namespace OtimizadorJogos
             return r;
         }
 
+        // Resoluções que o monitor principal aceita (ex.: "1920x1080"), da maior para a menor
+        public static List<string> Resolutions()
+        {
+            var set = new List<Tuple<int, int>>();
+            for (int m = 0; ; m++)
+            {
+                var dm = new DEVMODE(); dm.dmSize = (short)Marshal.SizeOf(dm);
+                if (!EnumDisplaySettings(null, m, ref dm)) break;
+                if (dm.dmPelsWidth >= 1280 && dm.dmPelsHeight >= 720 && !set.Any(t => t.Item1 == dm.dmPelsWidth && t.Item2 == dm.dmPelsHeight))
+                    set.Add(Tuple.Create(dm.dmPelsWidth, dm.dmPelsHeight));
+            }
+            return set.OrderByDescending(t => t.Item1 * t.Item2).Select(t => t.Item1 + "x" + t.Item2).ToList();
+        }
+
         public static int SetHz(string dev, int hz)
         {
             var dm = new DEVMODE(); dm.dmSize = (short)Marshal.SizeOf(dm);
@@ -853,6 +867,7 @@ namespace OtimizadorJogos
         {
             if (!File.Exists(StateFile)) File.WriteAllText(StateFile, Power.GetOverlay());
             Power.SetOverlay(Power.Best);
+            try { PerGame.Add(gp.MainModule.FileName); } catch { }      // anota onde o jogo está instalado (aba Jogos)
             string prio = TryHigh(gp) ? "prioridade alta" : "prioridade não alterada (o jogo bloqueia)";
             string gpuMsg = "";
             try
