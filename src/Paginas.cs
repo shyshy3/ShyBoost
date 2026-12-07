@@ -113,10 +113,11 @@ namespace OtimizadorJogos
             if (header != null) header();
         }
 
+        // atalhos antigos para as páginas novas
         void GoOpt(string sub)
         {
-            optTab = sub;
-            if (current == "Otimizacao") Show("Otimizacao"); else Go("Otimizacao");
+            string page = sub == "Rec" ? "Visao" : sub == "Processos" ? "Monitor" : sub;
+            if (current == page) Show(page); else Go(page);
         }
 
         static Grid ColsW(params double[] stars)
@@ -135,15 +136,21 @@ namespace OtimizadorJogos
         {
             int ver = version;
             Loading("Analisando o seu PC...");
-            int recTotal = 0, recOk = 0; bool lowHz = false;
+            int recTotal = 0, recOk = 0, startupOn = 0; bool lowHz = false; long temp = 0;
+            List<Setting> missing = null;
             await Task.Run(() =>
             {
                 var recs = Tweaks.All.Where(x => x.Rec == Recs.Sim && x.IsSupported()).ToList();
-                recTotal = recs.Count; recOk = recs.Count(x => x.IsOn());
+                var on = recs.Where(x => x.IsOn()).ToList();
+                recTotal = recs.Count; recOk = on.Count;
+                missing = recs.Where(x => !on.Contains(x)).OrderBy(x => x.Page == "InputLag" ? 0 : 1).ToList();
                 try { lowHz = Native.ListMonitors().Any(m => m.Hz < m.MaxHz); } catch { }
+                try { temp = Cleaner.Targets.Where(t => t.Id == "tempu" || t.Id == "tempw").Sum(t => Cleaner.SizeOf(t)); } catch { }
+                try { startupOn = Startup.List().Count(x => x.Enabled); } catch { }
             });
             if (ver != version) return;
             ClearContent();
+            bool mjOn = GameMode.Load().Ativo;
             double score = recTotal == 0 ? 1 : recOk / (double)recTotal;
             if (lowHz) score = Math.Max(0, score - 0.05);
             int pct = (int)Math.Round(score * 100);
@@ -195,7 +202,6 @@ namespace OtimizadorJogos
             tip.Children.Add(th); tip.Children.Add(tipText); tip.Children.Add(dots);
             right.Children.Add(Glass(tip, 16, 18));
 
-            bool mjOn = GameMode.Load().Ativo;
             var mj = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             var mjIc = Icon("\uE7FC", 30, "#FFFFFF"); mjIc.Margin = new Thickness(0, 2, 0, 6); mj.Children.Add(mjIc);
             var mjT = Text("Modo Jogo", 15, "#FFFFFF", true); mjT.HorizontalAlignment = HorizontalAlignment.Center; mj.Children.Add(mjT);
@@ -206,6 +212,54 @@ namespace OtimizadorJogos
             Grid.SetColumn(right, 2);
             top.Children.Add(right);
             Add(top);
+
+            // ---------- o que falta no seu PC
+            var rowsMissing = new List<FrameworkElement>();
+            if (lowHz)
+                foreach (var m in Native.ListMonitors().Where(q => q.Hz < q.MaxHz))
+                {
+                    var mon = m;
+                    rowsMissing.Add(MissingRow("\uE7F4", Cor.Yellow, "Monitor em " + m.Hz + " Hz (pode " + m.MaxHz + " Hz)", "Abaixo do máximo, o jogo parece travado mesmo com FPS alto.",
+                                               "Usar " + m.MaxHz + " Hz", () => { Native.SetHz(mon.Device, mon.MaxHz); Status("Monitor em " + mon.MaxHz + " Hz."); Refresh(); }));
+                }
+            if (!mjOn) rowsMissing.Add(MissingRow("\uE7FC", Cor.Yellow, "Modo Jogo desligado", "Liga sozinho quando um jogo abre: prioridade alta e energia no máximo.", "Ver", () => Go("Jogos")));
+            foreach (var ms in missing)
+            {
+                var item = ms;
+                rowsMissing.Add(MissingRow(GlyphOf(item), Cor.Green, item.Title, item.Desc, "Aplicar", () => { RunSet(item, true); Refresh(); }));
+            }
+            if (temp > 500L * 1048576) rowsMissing.Add(MissingRow("\uE74D", Cor.Blue, Util.Fmt(temp) + " em arquivos temporários", "Restos de instalações que podem ser apagados com segurança.", "Limpar", () => Go("Limpeza")));
+            if (startupOn > 10) rowsMissing.Add(MissingRow("\uE7E8", Cor.Blue, startupOn + " programas abrem com o Windows", "Desligar os que você não usa deixa o PC pronto mais rápido.", "Ver", () => GoOpt("Servicos")));
+
+            var falta = new StackPanel();
+            var fh = ColsW(1, -200);
+            fh.Children.Add(CardHead("\uE734", "O que falta no seu PC"));
+            var fc = Text(rowsMissing.Count == 0 ? "" : rowsMissing.Count + " sugestão(ões)", 11.5, Cor.Sub); fc.HorizontalAlignment = HorizontalAlignment.Right;
+            Grid.SetColumn(fc, 1); fh.Children.Add(fc);
+            falta.Children.Add(fh);
+            if (rowsMissing.Count == 0)
+            {
+                var okr = new StackPanel { Orientation = Orientation.Horizontal };
+                okr.Children.Add(Icon("\uE73E", 14, Cor.Green));
+                var okt = Text("Tudo certo! Todos os ajustes recomendados estão aplicados. Para ir além, veja os perfis em Input Lag.", 12.5, Cor.Text); okt.Margin = new Thickness(10, 0, 0, 0);
+                okr.Children.Add(okt);
+                falta.Children.Add(okr);
+            }
+            else
+            {
+                foreach (var r in rowsMissing.Take(5)) falta.Children.Add(r);
+                if (rowsMissing.Count > 5)
+                {
+                    var rest = new StackPanel { Visibility = showAllRecs ? Visibility.Visible : Visibility.Collapsed };
+                    foreach (var r in rowsMissing.Skip(5)) rest.Children.Add(r);
+                    var more = Expander("Mostrar menos", "Ver tudo (" + rowsMissing.Count + ")", rest, v => showAllRecs = v);
+                    more.Margin = new Thickness(4, 8, 0, 0);
+                    falta.Children.Add(rest);
+                    falta.Children.Add(more);
+                }
+            }
+            var faltaCard = Glass(falta, 16, 18); faltaCard.Margin = new Thickness(0, 14, 0, 0);
+            Add(faltaCard);
 
             // ---------- linha 2: status, recursos, atalhos
             var row = ColsW(1, -12, 1, -12, 1);
@@ -291,6 +345,26 @@ namespace OtimizadorJogos
                 return sp;
             }
             return g;
+        }
+
+        FrameworkElement MissingRow(string glyph, string color, string title, string desc, string btn, Action click)
+        {
+            var g = ColsW(-42, 1, -110);
+            g.Margin = new Thickness(0, 0, 0, 0);
+            var ic = IconSquare(glyph, color, 30); ic.VerticalAlignment = VerticalAlignment.Center;
+            g.Children.Add(ic);
+            var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            var tt = Text(title, 12.5, Cor.Text, true); tt.TextWrapping = TextWrapping.NoWrap; tt.TextTrimming = TextTrimming.CharacterEllipsis;
+            t.Children.Add(tt);
+            var dd = Text(desc, 11, Cor.Sub); dd.TextWrapping = TextWrapping.NoWrap; dd.TextTrimming = TextTrimming.CharacterEllipsis;
+            t.Children.Add(dd);
+            Grid.SetColumn(t, 1); g.Children.Add(t);
+            var b = Btn(btn, click, true); b.HorizontalAlignment = HorizontalAlignment.Right; b.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(b, 2); g.Children.Add(b);
+            var row = new Border { Padding = new Thickness(6, 7, 6, 7), CornerRadius = new CornerRadius(10), Child = g, Background = Brushes.Transparent };
+            row.MouseEnter += (s, e) => row.Background = B(Cor.CardHover);
+            row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
+            return row;
         }
 
         FrameworkElement Shortcut(string glyph, string text, Action click)
@@ -380,109 +454,6 @@ namespace OtimizadorJogos
             Refresh();
         }
 
-        // =============================================================== OTIMIZAÇÃO (abas)
-        void BuildOtimizacao()
-        {
-            header = () => content.Children.Add(OptTabs());
-            if (!pendingClear) header();
-            if (optTab == "InputLag") BuildInputLag();
-            else if (optTab == "Windows") BuildWindows();
-            else if (optTab == "Servicos") BuildInicializacao();
-            else if (optTab == "Processos") BuildProcessos();
-            else BuildRecomendacoes();
-        }
-
-        FrameworkElement OptTabs()
-        {
-            string[][] tabs =
-            {
-                new[] { "Rec", "\uE734", "Recomendações" }, new[] { "InputLag", "\uEC4A", "Input Lag" }, new[] { "Windows", "\uE770", "Windows" },
-                new[] { "Servicos", "\uE912", "Serviços e apps" }, new[] { "Processos", "\uE9F5", "Processos" }
-            };
-            var box = new Border { Background = B(Cor.Card), BorderBrush = GlassBorder(), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(4), Margin = new Thickness(0, 0, 0, 14) };
-            var ug = new UniformGrid { Columns = tabs.Length };
-            foreach (var t in tabs)
-            {
-                string id = t[0];
-                bool sel = id == optTab;
-                var b = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(8, 8, 8, 8), Cursor = Cursors.Hand, Background = sel ? AccentGrad() : Brushes.Transparent };
-                var sp = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-                var ic = Icon(t[1], 13, sel ? "#FFFFFF" : Cor.Sub); ic.Margin = new Thickness(0, 0, 7, 0);
-                sp.Children.Add(ic);
-                sp.Children.Add(Text(t[2], 12.5, sel ? "#FFFFFF" : Cor.Text, sel));
-                b.Child = sp;
-                if (!sel)
-                {
-                    b.MouseEnter += (s, e) => b.Background = B(Cor.CardHover);
-                    b.MouseLeave += (s, e) => b.Background = Brushes.Transparent;
-                }
-                b.MouseLeftButtonUp += (s, e) => GoOpt(id);
-                ug.Children.Add(b);
-            }
-            box.Child = ug;
-            return box;
-        }
-
-        async void BuildRecomendacoes()
-        {
-            int ver = version;
-            Loading("Procurando o que dá para melhorar...");
-            List<Setting> recs = null; Dictionary<string, bool[]> st = null; long temp = 0; int startupOn = 0;
-            await Task.Run(() =>
-            {
-                recs = Tweaks.All.Where(x => x.Rec == Recs.Sim).ToList();
-                st = States(recs);
-                temp = Cleaner.Targets.Where(t => t.Id == "tempu" || t.Id == "tempw").Sum(t => Cleaner.SizeOf(t));
-                startupOn = Startup.List().Count(x => x.Enabled);
-            });
-            if (ver != version) return;
-            ClearContent();
-            var pend = recs.Where(x => st[x.Id][0] && !st[x.Id][1]).ToList();
-            var low = Native.ListMonitors().Where(m => m.Hz < m.MaxHz).ToList();
-            bool mjOn = GameMode.Load().Ativo;
-
-            var headTxt = new StackPanel();
-            headTxt.Children.Add(Text(pend.Count == 0 ? "Tudo recomendado já está aplicado" : pend.Count + " recomendação(ões) para aplicar", 16, Cor.Text, true));
-            var hs = Text("Só entram aqui ajustes seguros, com selo Recomendado. Para ir além, veja Input Lag (perfis Competitivo e Extremo).", 12, Cor.Sub);
-            hs.Margin = new Thickness(0, 4, 0, 0);
-            headTxt.Children.Add(hs);
-            var hg = ColsW(1, -16, -220);
-            hg.Children.Add(headTxt);
-            if (pend.Count > 0 || low.Count > 0 || temp > 50L * 1048576)
-            {
-                var hb = HeroButton("OTIMIZAR AGORA", "\uE945", OptimizeNow); hb.VerticalAlignment = VerticalAlignment.Center;
-                Grid.SetColumn(hb, 2); hg.Children.Add(hb);
-            }
-            Add(Glass(hg, 18, 18));
-
-            var extra = new List<FrameworkElement>();
-            foreach (var m in low)
-            {
-                var mon = m;
-                extra.Add(Card("Monitor em " + m.Hz + " Hz (pode " + m.MaxHz + " Hz)", "Com a taxa abaixo do máximo, o jogo parece travado mesmo com FPS alto.", Cor.Yellow, null,
-                               Btn("Usar " + m.MaxHz + " Hz", () => { Native.SetHz(mon.Device, mon.MaxHz); Status("Monitor em " + mon.MaxHz + " Hz."); Refresh(); })));
-            }
-            if (!mjOn) extra.Add(Card("Modo Jogo desligado", "Liga sozinho quando um jogo abre: prioridade alta e energia no máximo.", Cor.Yellow, null, Btn("Ver", () => Go("Jogos"), true)));
-            if (temp > 500L * 1048576) extra.Add(Card(Util.Fmt(temp) + " em arquivos temporários", "Restos de instalações e programas que podem ser apagados com segurança.", Cor.Yellow, null, Btn("Limpar", () => Go("Limpeza"), true)));
-            if (startupOn > 10) extra.Add(Card(startupOn + " programas abrem com o Windows", "Desligar os que você não usa deixa o PC pronto mais rápido e com mais memória livre.", Cor.Yellow, null, Btn("Ver", () => GoOpt("Servicos"), true)));
-            if (extra.Count > 0)
-            {
-                Section("Dicas para o seu PC");
-                foreach (var e in extra) Add(e);
-            }
-            if (pend.Count > 0)
-            {
-                Section("Ajustes recomendados ainda não aplicados");
-                Add(SettingsList(pend, st));
-            }
-            var done = recs.Where(x => st[x.Id][1]).ToList();
-            if (done.Count > 0)
-            {
-                Section("Já aplicados  ·  " + done.Count);
-                Add(SettingsList(done, st));
-            }
-        }
-
         // ---------- processos em segundo plano
         static readonly string[] Protegidos =
         {
@@ -493,10 +464,9 @@ namespace OtimizadorJogos
             "nvcontainer", "nvdisplay.container", "rtkaudservice64", "rtkaudservice", "rtkaudioservice", "shyboost", "shy boost", "wmiprvse", "dashost", "mpdefendercoreservice"
         };
 
-        async void BuildProcessos()
+        async void FillProcessos(StackPanel box)
         {
             int ver = version;
-            Loading("Lendo os processos...");
             var rows = new List<Tuple<string, long, int, bool, string>>();     // nome, RAM (MB), quantos, tem janela, descrição
             int mySession = Process.GetCurrentProcess().SessionId;
             await Task.Run(() =>
@@ -524,10 +494,7 @@ namespace OtimizadorJogos
                     rows.Add(Tuple.Create(kv.Key, kv.Value.Item1, kv.Value.Item2, kv.Value.Item3, kv.Value.Item4));
             });
             if (ver != version) return;
-            ClearContent();
-            Add(Card("Programas abertos agora", "Os que mais usam memória, sem contar os do Windows. Fechar libera memória na hora, mas o programa pode abrir de novo sozinho; para isso não acontecer, desligue ele em Serviços e apps → Apps que abrem com o Windows.",
-                     Cor.Accent, null, Btn("Atualizar", Refresh, true)));
-            var box = new StackPanel();
+            box.Children.Clear();
             foreach (var r in rows)
             {
                 string name = r.Item1;
@@ -548,14 +515,13 @@ namespace OtimizadorJogos
                     int n = 0;
                     foreach (var p in Process.GetProcessesByName(name)) { try { p.Kill(); n++; } catch { } }
                     Status(name + ": " + n + " processo(s) fechado(s).");
-                    Refresh();
+                    FillProcessos(box);
                 }, true);
                 kill.VerticalAlignment = VerticalAlignment.Center;
                 Grid.SetColumn(kill, 3); g.Children.Add(kill);
                 box.Children.Add(g);
                 box.Children.Add(new Border { Height = 1, Background = B(Cor.Track), Opacity = 0.5, Margin = new Thickness(46, 0, 6, 0) });
             }
-            Add(Glass(box, 8, 14));
         }
 
         // =============================================================== JOGOS
@@ -603,6 +569,14 @@ namespace OtimizadorJogos
             var note = Text("Temperatura do processador: nem todo notebook informa pelo Windows; quando não informa, aparece \"—\". A da placa NVIDIA vem do driver.", 11, Cor.Sub);
             note.Margin = new Thickness(2, 8, 0, 0);
             Add(note);
+
+            Section("Programas abertos agora");
+            var pbox = new StackPanel();
+            pbox.Children.Add(Text("Lendo os programas abertos...", 12, Cor.Sub));
+            Add(Card("Feche o que está pesando", "Os que mais usam memória, sem contar os do Windows. Fechar libera memória na hora, mas o programa pode abrir de novo sozinho; para isso não acontecer, desligue ele em Serviços e apps.",
+                     Cor.Accent, null, Btn("Atualizar lista", () => FillProcessos(pbox), true)));
+            Add(Glass(pbox, 8, 14));
+            FillProcessos(pbox);
 
             Action paint = () =>
             {

@@ -133,7 +133,9 @@ namespace OtimizadorJogos
             pages = new Dictionary<string, PageDef>
             {
                 { "Visao",      new PageDef { Title = "Início",        Sub = "Como está o seu PC e otimização com um clique.", Build = BuildInicio } },
-                { "Otimizacao", new PageDef { Title = "Otimização",    Sub = "Recomendações, Input Lag, ajustes do Windows, serviços, apps e processos. Tudo pode ser desfeito.", Build = BuildOtimizacao } },
+                { "InputLag",   new PageDef { Title = "Input Lag",     Sub = "Menos atraso entre o clique e a tela. Escolha um perfil e veja o que ele muda.", Build = BuildInputLag } },
+                { "Windows",    new PageDef { Title = "Windows",       Sub = "Ajustes do Windows para jogo, desempenho, privacidade e interface. Cada um pode ser desfeito.", Build = BuildWindows } },
+                { "Servicos",   new PageDef { Title = "Serviços e apps", Sub = "Serviços do Windows, apps de fábrica e o que abre junto com o Windows.", Build = BuildInicializacao } },
                 { "Jogos",      new PageDef { Title = "Jogos",         Sub = "Modo Jogo automático, monitores e dicas para o notebook.", Build = BuildJogosPage } },
                 { "Limpeza",    new PageDef { Title = "Limpeza",       Sub = "Veja quanto espaço dá para liberar e escolha exatamente o que apagar.", Build = BuildLimpeza } },
                 { "Monitor",    new PageDef { Title = "Monitoramento", Sub = "Processador, placa de vídeo, memória e disco em tempo real.", Build = BuildMonitor } },
@@ -624,38 +626,61 @@ namespace OtimizadorJogos
             return row;
         }
 
-        // seletor de perfis em abas
-        FrameworkElement ProfileTabs(string tab, Dictionary<string, bool[]> st)
+        // perfis como cartões lado a lado
+        FrameworkElement ProfileCards(string tab, Dictionary<string, bool[]> st)
         {
-            var box = new Border { Background = B(Cor.Card), CornerRadius = new CornerRadius(14), Padding = new Thickness(4), Margin = new Thickness(0, 0, 0, 10), BorderBrush = GlassBorder(), BorderThickness = new Thickness(1) };
-            var grid = new UniformGrid { Columns = Niveis.Length };
-            string[] glyphs = { "\uEA18", "\uEC4A", "\uE945" };
+            var g = ColsW(1, -10, 1, -10, 1);
+            string[] glyphs = { "", "", "" };
+            string[] colA = { theme.A, "#DB2777", "#2563EB" }, colB = { theme.B2, "#F472B6", "#60A5FA" }, solid = { Cor.Accent, Cor.Pink, Cor.Blue };
             for (int i = 0; i < Niveis.Length; i++)
             {
                 string nv = Niveis[i];
+                int idx = i;
                 var items = Tweaks.All.Where(x => x.Page == "InputLag" && x.Nivel == nv && x.Rec != Recs.Nao && st[x.Id][0]).ToList();
                 int ok = items.Count(x => st[x.Id][1]);
+                var pend = Tweaks.All.Where(x => x.Page == "InputLag" && Array.IndexOf(Niveis, x.Nivel) <= idx && x.Rec != Recs.Nao && st[x.Id][0] && !st[x.Id][1]).ToList();
                 bool sel = nv == tab;
-                var b = new Border { CornerRadius = new CornerRadius(11), Padding = new Thickness(12, 8, 12, 8), Cursor = Cursors.Hand,
-                                     Background = sel ? (Brush)Window.FindResource("AccentGrad") : Brushes.Transparent };
-                var sp = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-                var ic = Icon(glyphs[i], 15, sel ? "#FFFFFF" : Cor.Sub); ic.Margin = new Thickness(0, 0, 10, 0);
-                sp.Children.Add(ic);
-                var t = new StackPanel();
-                t.Children.Add(Text(nv, 13, sel ? "#FFFFFF" : Cor.Text, true));
-                t.Children.Add(Text(ok + " de " + items.Count + " aplicados", 11, sel ? "#E9E6FF" : Cor.Sub));
-                sp.Children.Add(t);
-                b.Child = sp;
-                if (!sel)
+
+                var sp = new StackPanel();
+                var top = ColsW(1, -64);
+                var nameRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                nameRow.Children.Add(IconSquare(glyphs[i], solid[i], 34));
+                var nt = Text(nv, 15, Cor.Text, true); nt.VerticalAlignment = VerticalAlignment.Center; nt.Margin = new Thickness(10, 0, 0, 0);
+                nameRow.Children.Add(nt);
+                top.Children.Add(nameRow);
+                var ring = ScoreRing(items.Count == 0 ? 1 : ok / (double)items.Count, 58, ok + "/" + items.Count, null);
+                Grid.SetColumn(ring, 1); top.Children.Add(ring);
+                sp.Children.Add(top);
+                var d = Text(DescNivel(nv), 11.5, Cor.Sub); d.Margin = new Thickness(0, 8, 0, 12); d.Height = 46;
+                sp.Children.Add(d);
+                FrameworkElement action;
+                if (pend.Count > 0)
                 {
-                    b.MouseEnter += (o, e) => b.Background = B(Cor.CardHover);
-                    b.MouseLeave += (o, e) => b.Background = Brushes.Transparent;
+                    string title = "Aplicar perfil " + nv;
+                    var b = Btn("Aplicar perfil (" + pend.Count + ")", () => ConfirmAndApply(pend, title), !sel);
+                    b.HorizontalAlignment = HorizontalAlignment.Left;
+                    action = b;
                 }
-                b.MouseLeftButtonUp += (o, e) => { ilTab = nv; GoOpt("InputLag"); };
-                grid.Children.Add(b);
+                else action = Badge("Perfil aplicado", Cor.Green);
+                sp.Children.Add(action);
+
+                var card = new Border
+                {
+                    Background = sel ? (Brush)new LinearGradientBrush(Color.FromArgb(0x2A, C(colA[i]).R, C(colA[i]).G, C(colA[i]).B), Color.FromArgb(0x10, 255, 255, 255), new Point(0, 0), new Point(1, 1)) : B(Cor.Card),
+                    BorderBrush = sel ? Grad(colA[i], colB[i]) : GlassBorder(), BorderThickness = new Thickness(sel ? 2 : 1),
+                    CornerRadius = new CornerRadius(18), Padding = new Thickness(16, 14, 16, 14), Cursor = Cursors.Hand, Child = sp
+                };
+                if (sel) card.Effect = new DropShadowEffect { Color = C(solid[i]), BlurRadius = 22, ShadowDepth = 0, Opacity = 0.4 };
+                else
+                {
+                    card.MouseEnter += (o, e) => card.Background = B(Cor.CardHover);
+                    card.MouseLeave += (o, e) => card.Background = B(Cor.Card);
+                }
+                card.MouseLeftButtonUp += (o, e) => { ilTab = nv; Show("InputLag"); };
+                Grid.SetColumn(card, i * 2);
+                g.Children.Add(card);
             }
-            box.Child = grid;
-            return box;
+            return g;
         }
 
         bool RunSet(Setting s, bool on)
@@ -672,7 +697,9 @@ namespace OtimizadorJogos
         }
 
         // legenda dos selos
-        void Legend()
+        void Legend() { Add(LegendPanel()); }
+
+        WrapPanel LegendPanel()
         {
             var w = new WrapPanel { Margin = new Thickness(2, 4, 0, 4) };
             string[][] items =
@@ -690,7 +717,55 @@ namespace OtimizadorJogos
                 sp.Children.Add(t);
                 w.Children.Add(sp);
             }
-            Add(w);
+            return w;
+        }
+
+        // ---------- link que mostra/esconde um bloco (sem recarregar a página)
+        TextBlock Expander(string textOpen, string textClosed, FrameworkElement target, Action<bool> remember)
+        {
+            var t = new TextBlock { FontSize = 12, Foreground = B(Cor.Accent), Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center };
+            Action upd = () =>
+            {
+                bool open = target.Visibility == Visibility.Visible;
+                t.Inlines.Clear();
+                t.Inlines.Add(new Run(open ? "\uE70E  " : "\uE70D  ") { FontFamily = IconFont, FontSize = 10 });
+                t.Inlines.Add(new Run(open ? textOpen : textClosed));
+            };
+            upd();
+            t.MouseLeftButtonUp += (s, e) =>
+            {
+                target.Visibility = target.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+                upd();
+                remember(target.Visibility == Visibility.Visible);
+            };
+            return t;
+        }
+
+        // ---------- lista que mostra primeiro o que falta aplicar; os aplicados ficam num bloco que abre ao clicar
+        bool showAppliedIL, showAppliedWin, showLegend, showFixes, showAllRecs;
+
+        void ListWithApplied(List<Setting> items, Dictionary<string, bool[]> st, bool show, Action<bool> remember)
+        {
+            var todo = items.Where(x => !st[x.Id][1]).OrderBy(x => st[x.Id][0] ? 0 : 1).ToList();
+            var done = items.Where(x => st[x.Id][1]).ToList();
+            if (todo.Count > 0) Add(SettingsList(todo, st));
+            else
+            {
+                var ok = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 2, 0, 8) };
+                ok.Children.Add(Icon("\uE73E", 12, Cor.Green));
+                var t = Text("Tudo deste grupo já está aplicado.", 12, Cor.Green); t.Margin = new Thickness(8, 0, 0, 0);
+                ok.Children.Add(t);
+                Add(ok);
+            }
+            if (done.Count > 0)
+            {
+                var block = SettingsList(done, st);
+                block.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+                var link = Expander("Esconder aplicados (" + done.Count + ")", "Mostrar aplicados (" + done.Count + ")", block, remember);
+                link.Margin = new Thickness(4, 0, 0, 8);
+                Add(link);
+                Add(block);
+            }
         }
 
         // Bloco "Por que ajuda" / "Atenção" embaixo de cada ajuste
@@ -761,9 +836,7 @@ namespace OtimizadorJogos
         {
             int ver = version;
             string tab = ilTab;
-            int idx = Array.IndexOf(Niveis, tab);
             var list = Tweaks.All.Where(x => x.Page == "InputLag" && x.Nivel == tab).ToList();
-            var perfil = Tweaks.All.Where(x => x.Page == "InputLag" && Array.IndexOf(Niveis, x.Nivel) <= idx).ToList();
             Loading("Lendo como o Windows está configurado...");
             Dictionary<string, bool[]> st = null;
             var allIl = Tweaks.All.Where(x => x.Page == "InputLag").ToList();
@@ -771,51 +844,53 @@ namespace OtimizadorJogos
             if (ver != version) return;
             ClearContent();
 
-            Add(ProfileTabs(tab, st));
+            Add(ProfileCards(tab, st));
 
-            var pend = perfil.Where(x => x.Rec != Recs.Nao && st[x.Id][0] && !st[x.Id][1]).ToList();
+            // selos + desfazer
+            var row = new DockPanel { Margin = new Thickness(2, 12, 0, 4) };
             var applied = list.Where(x => st[x.Id][1]).ToList();
-            var actions = new StackPanel { Orientation = Orientation.Horizontal };
-            var ap = Btn(pend.Count > 0 ? "Aplicar perfil (" + pend.Count + ")" : "Perfil aplicado", () => ConfirmAndApply(pend, "Aplicar perfil " + tab));
-            ap.IsEnabled = pend.Count > 0;
-            ap.Margin = new Thickness(0, 0, 8, 0);
-            actions.Children.Add(ap);
-            var un = Btn("Desfazer (" + applied.Count + ")", () => UndoList(applied, "perfil " + tab), true);
-            un.IsEnabled = applied.Count > 0;
-            actions.Children.Add(un);
-            var visible = list.Where(x => st[x.Id][0] && x.Rec != Recs.Nao).ToList();
-            int okTab = visible.Count(x => st[x.Id][1]);
-            var info = new StackPanel();
-            info.Children.Add(Text(DescNivel(tab), 12, Cor.Sub));
-            var bar = Progress(visible.Count == 0 ? 0 : okTab / (double)visible.Count, (Brush)Window.FindResource("AccentGrad"));
-            bar.Margin = new Thickness(0, 8, 0, 0); bar.MaxWidth = 420; bar.HorizontalAlignment = HorizontalAlignment.Left; bar.Width = 420;
-            info.Children.Add(bar);
-            var note2 = Text("O perfil inclui os anteriores e nunca liga itens \"Não recomendado\". Clique numa linha para ver a explicação.", 11, Cor.Sub);
-            note2.Margin = new Thickness(0, 6, 0, 0);
-            info.Children.Add(note2);
-            Add(Card("Perfil " + tab + "  ·  " + okTab + " de " + visible.Count, null, Cor.Accent, null, actions, info));
-            Legend();
+            if (applied.Count > 0)
+            {
+                var un = Btn("Desfazer perfil " + tab + " (" + applied.Count + ")", () => UndoList(applied, "perfil " + tab), true);
+                DockPanel.SetDock(un, Dock.Right);
+                row.Children.Add(un);
+            }
+            var legend = LegendPanel();
+            legend.Visibility = showLegend ? Visibility.Visible : Visibility.Collapsed;
+            legend.Margin = new Thickness(2, 6, 0, 0);
+            row.Children.Add(Expander("Esconder o que significam os selos", "O que significam os selos?", legend, v => showLegend = v));
+            Add(row);
+            Add(legend);
 
-            Section("Ajustes do perfil " + tab);
-            Add(SettingsList(list, st));
+            var visible = list.Where(x => st[x.Id][0] && x.Rec != Recs.Nao).ToList();
+            Section("Ajustes do perfil " + tab + "  ·  " + visible.Count(x => st[x.Id][1]) + " de " + visible.Count + " aplicados");
+            var hint = Text("O perfil inclui os anteriores e nunca liga itens \"Não recomendado\". Clique numa linha para ver a explicação.", 11.5, Cor.Sub);
+            hint.Margin = new Thickness(2, -4, 0, 8);
+            Add(hint);
+            ListWithApplied(list, st, showAppliedIL, v => showAppliedIL = v);
 
             if (tab == "Competitivo") PerGameSection(false);
             if (tab == "Extremo") PerGameSection(true);
 
-            Section("Correções: voltam ao padrão do Windows");
-            Add(Card("VRR no padrão do Windows", "Tira o ajuste de VRR em jogos em janela que outros otimizadores costumam mudar.", Cor.Gray, null,
+            // correções (escondidas até clicar)
+            var fixes = new StackPanel { Visibility = showFixes ? Visibility.Visible : Visibility.Collapsed };
+            fixes.Children.Add(Card("VRR no padrão do Windows", "Tira o ajuste de VRR em jogos em janela que outros otimizadores costumam mudar.", Cor.Gray, null,
                      Btn("Voltar ao padrão", () => { try { Fixes.VrrDefault(); Status("VRR voltou ao padrão do Windows."); } catch (Exception ex) { Status("Erro: " + ex.Message, true); } }, true)));
-            Add(Card("Reparar serviços desligados por tweaks antigos", "Religa serviços do Windows (busca, atualização, áudio, Xbox e outros) que algum otimizador tenha desativado. Só mexe nos que estão desativados.", Cor.Gray, null,
+            fixes.Children.Add(Card("Reparar serviços desligados por tweaks antigos", "Religa serviços do Windows (busca, atualização, áudio, Xbox e outros) que algum otimizador tenha desativado. Só mexe nos que estão desativados.", Cor.Gray, null,
                      Btn("Reparar", () =>
                      {
                          var f = Fixes.RepairServices();
                          Status(f.Count == 0 ? "Nenhum serviço estava desativado." : "Serviços religados: " + string.Join(", ", f) + ". Reinicie o PC.");
                      }, true)));
-            Add(Card("Filas do mouse e teclado no padrão", "Volta o tamanho da fila do driver do mouse e do teclado para o padrão. Use se algum tweak antigo mexeu e o mouse está \"pulando\".", Cor.Gray, null,
+            fixes.Children.Add(Card("Filas do mouse e teclado no padrão", "Volta o tamanho da fila do driver do mouse e do teclado para o padrão. Use se algum tweak antigo mexeu e o mouse está \"pulando\".", Cor.Gray, null,
                      Btn("Voltar ao padrão", () => { try { Fixes.QueuesDefault(); Status("Filas do mouse e teclado no padrão. Reinicie o PC."); } catch (Exception ex) { Status("Erro: " + ex.Message, true); } }, true)));
-            var note = Text("Estas opções não otimizam nada: elas desfazem estragos de tweaks antigos ou de outros programas. Use só se tiver o problema descrito.", 12, Cor.Sub);
+            var note = Text("Estas opções não otimizam nada: elas desfazem estragos de tweaks antigos ou de outros programas. Use só se tiver o problema descrito.", 11.5, Cor.Sub);
             note.Margin = new Thickness(2, 0, 0, 0);
-            Add(note);
+            fixes.Children.Add(note);
+            var fl = Expander("Esconder correções", "Correções: voltar ao padrão do Windows", fixes, v => showFixes = v);
+            fl.Margin = new Thickness(2, 18, 0, 8);
+            Add(fl);
+            Add(fixes);
         }
 
         void PerGameSection(bool defender)
@@ -902,7 +977,12 @@ namespace OtimizadorJogos
             actions.Children.Add(Btn("Desfazer todos (" + applied.Count + ")", () => UndoList(applied, "aba Windows"), true));
             Add(Card("Ajustes do Windows", "Antes de aplicar, o app guarda o valor original de cada ajuste para o Desfazer voltar exatamente como estava. \"Aplicar recomendados\" só liga os itens com selo Recomendado.",
                      Cor.Accent, null, null, actions));
-            Legend();
+            var legend = LegendPanel();
+            legend.Visibility = showLegend ? Visibility.Visible : Visibility.Collapsed;
+            var ll = Expander("Esconder o que significam os selos", "O que significam os selos?", legend, v => showLegend = v);
+            ll.Margin = new Thickness(2, 4, 0, 4);
+            Add(ll);
+            Add(legend);
 
             foreach (var g in Tweaks.GruposWindows)
             {
@@ -910,7 +990,7 @@ namespace OtimizadorJogos
                 var items = all.Where(x => x.Grupo == grupo).ToList();
                 if (items.Count == 0) continue;
                 Section(grupo + "  ·  " + items.Count(x => st[x.Id][1]) + " de " + items.Count + " aplicados");
-                Add(SettingsList(items, st));
+                ListWithApplied(items, st, showAppliedWin, v => showAppliedWin = v);
             }
         }
 
