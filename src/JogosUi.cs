@@ -36,9 +36,19 @@ namespace OtimizadorJogos
             var here = known.Where(k => k.Here).Select(k => k.G).ToList();
             var other = known.Where(k => !k.Here).Select(k => k.G).ToList();
 
-            Section("Neste PC");
+            if (!Games.ScannedNow && !Games.Scanning) { Games.Scanning = true; StartScan(); }
+            var sh = ColsW(1, -12, -150);
+            var st = Text("Neste PC", 13, Cor.Sub, true); st.VerticalAlignment = VerticalAlignment.Center;
+            sh.Children.Add(st);
+            FrameworkElement scanCtl;
+            if (Games.Scanning) scanCtl = Text("Procurando jogos...", 11.5, Cor.Accent);
+            else scanCtl = Btn("Procurar de novo", () => { Games.Scanning = true; StartScan(); Refresh(); }, true);
+            scanCtl.HorizontalAlignment = HorizontalAlignment.Right; scanCtl.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(scanCtl, 2); sh.Children.Add(scanCtl);
+            sh.Margin = new Thickness(2, 16, 0, 8);
+            Add(sh);
             if (here.Count == 0)
-                Add(Glass(Text("Nenhum jogo encontrado ainda. Abra um jogo com o Modo Jogo ligado ou adicione em \"Seus jogos\".", 12, Cor.Sub), 16, 14));
+                Add(Glass(Text(Games.Scanning ? "Procurando jogos instalados (Steam, Epic, Riot, Battle.net, Roblox...)." : "Nenhum jogo encontrado. Adicione o .exe em \"Seus jogos\".", 12, Cor.Sub), 16, 14));
             else Add(GameGrid(here.Select(g => GameTile(g, true)).ToList()));
 
             Section("Seus jogos");
@@ -59,6 +69,12 @@ namespace OtimizadorJogos
             }
 
             BuildTela();
+        }
+
+        async void StartScan()
+        {
+            await System.Threading.Tasks.Task.Run(() => Games.Scan());
+            if (current == "Jogos" && gameView == null) Refresh();
         }
 
         static GameEntry CustomGame(string exe)

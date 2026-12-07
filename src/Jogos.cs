@@ -6,6 +6,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.Win32;
 using IOPath = System.IO.Path;
 
 namespace OtimizadorJogos
@@ -308,33 +310,263 @@ namespace OtimizadorJogos
             return v;
         }
 
-        static Func<bool> Proc(string name) { return () => Process.GetProcessesByName(name).Length > 0; }
-
-        public static readonly List<GameEntry> All = new List<GameEntry>
+        static bool AnyRunning(params string[] names)
         {
-            new GameEntry { Id = "fortnite", Nome = "Fortnite", Proc = "FortniteClient-Win64-Shipping", Video = Fortnite, Running = Proc("FortniteClient-Win64-Shipping") },
-            new GameEntry { Id = "minecraft", Nome = "Minecraft", Proc = "javaw", Video = Minecraft, Glyph = "",
-                            Running = () => Process.GetProcessesByName("javaw").Any(p => { try { return p.MainWindowTitle.StartsWith("Minecraft"); } catch { return false; } }) },
-            new GameEntry { Id = "valorant", Nome = "Valorant", Proc = "VALORANT-Win64-Shipping", Running = Proc("VALORANT-Win64-Shipping") },
-            new GameEntry { Id = "cs2", Nome = "CS2", Proc = "cs2", Running = Proc("cs2") },
-            new GameEntry { Id = "roblox", Nome = "Roblox", Proc = "RobloxPlayerBeta", Running = Proc("RobloxPlayerBeta") },
-            new GameEntry { Id = "lol", Nome = "League of Legends", Proc = "League of Legends", Running = Proc("League of Legends") },
-            new GameEntry { Id = "gta", Nome = "GTA V", Proc = "GTA5", Running = Proc("GTA5") },
-            new GameEntry { Id = "apex", Nome = "Apex Legends", Proc = "r5apex", Running = Proc("r5apex") },
-            new GameEntry { Id = "r6", Nome = "Rainbow Six Siege", Proc = "RainbowSix", Running = Proc("RainbowSix") },
-            new GameEntry { Id = "cod", Nome = "Call of Duty / Warzone", Proc = "cod", Running = Proc("cod") },
-            new GameEntry { Id = "pubg", Nome = "PUBG", Proc = "TslGame", Running = Proc("TslGame") },
-            new GameEntry { Id = "rivals", Nome = "Marvel Rivals", Proc = "Marvel-Win64-Shipping", Running = Proc("Marvel-Win64-Shipping") },
-            new GameEntry { Id = "rl", Nome = "Rocket League", Proc = "RocketLeague", Running = Proc("RocketLeague") },
-            new GameEntry { Id = "rust", Nome = "Rust", Proc = "RustClient", Running = Proc("RustClient") },
-            new GameEntry { Id = "ow", Nome = "Overwatch 2", Proc = "Overwatch", Running = Proc("Overwatch") },
-            new GameEntry { Id = "warframe", Nome = "Warframe", Proc = "Warframe.x64", Running = Proc("Warframe.x64") }
-        };
+            foreach (var n in names) { var ps = Process.GetProcessesByName(n); if (ps.Length > 0) return true; }
+            return false;
+        }
+
+        static GameEntry E(string id, string nome, string proc, string[] alt, params string[] keys)
+        {
+            var g = new GameEntry { Id = id, Nome = nome, Proc = proc, Alt = alt ?? new string[0], Keys = keys.Length > 0 ? keys : new[] { nome } };
+            g.Running = () => AnyRunning(new[] { g.Proc }.Concat(g.Alt).ToArray());
+            return g;
+        }
+
+        static string[] A(params string[] x) { return x; }
+
+        public static readonly List<GameEntry> All = Build();
+
+        static List<GameEntry> Build()
+        {
+            var fn = E("fortnite", "Fortnite", "FortniteClient-Win64-Shipping", A("FortniteLauncher"));
+            fn.Video = Fortnite;
+            var mc = new GameEntry { Id = "minecraft", Nome = "Minecraft", Proc = "javaw", Video = Minecraft, Glyph = "\uE81E", Keys = new string[0],
+                                     Running = () => Process.GetProcessesByName("javaw").Any(p => { try { return p.MainWindowTitle.StartsWith("Minecraft"); } catch { return false; } }) };
+            return new List<GameEntry>
+            {
+                fn, mc,
+                E("valorant", "Valorant", "VALORANT-Win64-Shipping", A("VALORANT"), "VALORANT"),
+                E("lol", "League of Legends", "League of Legends", A("LeagueClient", "LeagueClientUx"), "League of Legends"),
+                E("cs2", "CS2", "cs2", null, "Counter-Strike"),
+                E("roblox", "Roblox", "RobloxPlayerBeta", null, "Roblox Player"),
+                E("gta", "GTA V", "GTA5", A("PlayGTAV", "GTA5_Enhanced"), "Grand Theft Auto V"),
+                E("apex", "Apex Legends", "r5apex", A("r5apex_dx12"), "Apex Legends"),
+                E("r6", "Rainbow Six Siege", "RainbowSix", A("RainbowSix_Vulkan", "RainbowSix_DX11"), "Rainbow Six"),
+                E("cod", "Call of Duty / Warzone", "cod", null, "Call of Duty"),
+                E("pubg", "PUBG", "TslGame", null, "PUBG", "PLAYERUNKNOWN"),
+                E("rivals", "Marvel Rivals", "Marvel-Win64-Shipping", null, "Marvel Rivals"),
+                E("rl", "Rocket League", "RocketLeague", null, "Rocket League"),
+                E("rust", "Rust", "RustClient", null, "Rust"),
+                E("ow", "Overwatch 2", "Overwatch", null, "Overwatch"),
+                E("warframe", "Warframe", "Warframe.x64", null, "Warframe")
+            };
+        }
+
+        // ================================================================ PROCURAR JOGOS INSTALADOS
+        static Dictionary<string, string> found;                 // id -> caminho do .exe
+        static readonly object foundLock = new object();
+        public static bool Scanning, ScannedNow;
+        static string FoundFile { get { return IOPath.Combine(Log.Dir, "encontrados.txt"); } }
+
+        static Dictionary<string, string> Found()
+        {
+            lock (foundLock)
+            {
+                if (found == null)
+                {
+                    found = new Dictionary<string, string>();
+                    try
+                    {
+                        foreach (var l in File.ReadAllLines(FoundFile))
+                        {
+                            int i = l.IndexOf('|');
+                            if (i > 0 && File.Exists(l.Substring(i + 1))) found[l.Substring(0, i)] = l.Substring(i + 1);
+                        }
+                    }
+                    catch { }
+                }
+                return found;
+            }
+        }
+
+        static void Remember(string id, string exe)
+        {
+            lock (foundLock)
+            {
+                var f = Found();
+                string old;
+                if (f.TryGetValue(id, out old) && old.Equals(exe, StringComparison.OrdinalIgnoreCase)) return;
+                f[id] = exe;
+                try { Directory.CreateDirectory(Log.Dir); File.WriteAllLines(FoundFile, f.Select(kv => kv.Key + "|" + kv.Value).ToArray()); } catch { }
+            }
+        }
+
+        static string Unescape(string s) { return s.Replace("\\\\", "\\").Replace("\\/", "/").Replace('/', '\\'); }
+
+        // pastas onde os jogos costumam estar (lojas, registro e pastas padrão)
+        static List<string> Roots()
+        {
+            var r = new List<string>();
+            string pd = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+            string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+
+            // Epic Games
+            try
+            {
+                foreach (var f in Directory.GetFiles(IOPath.Combine(pd, @"Epic\EpicGamesLauncher\Data\Manifests"), "*.item"))
+                {
+                    var m = Regex.Match(File.ReadAllText(f), "\"InstallLocation\"\\s*:\\s*\"(.*?)\"");
+                    if (m.Success) r.Add(Unescape(m.Groups[1].Value));
+                }
+            }
+            catch { }
+
+            // Steam (todas as bibliotecas)
+            try
+            {
+                string steam = null;
+                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam")) if (k != null) steam = k.GetValue("SteamPath") as string;
+                if (steam != null)
+                {
+                    var libs = new List<string> { steam.Replace('/', '\\') };
+                    var vdf = IOPath.Combine(steam, @"steamapps\libraryfolders.vdf");
+                    if (File.Exists(vdf))
+                        foreach (Match m in Regex.Matches(File.ReadAllText(vdf), "\"path\"\\s*\"(.*?)\"")) libs.Add(Unescape(m.Groups[1].Value));
+                    foreach (var lib in libs.Distinct(StringComparer.OrdinalIgnoreCase))
+                    {
+                        var common = IOPath.Combine(lib, @"steamapps\common");
+                        if (Directory.Exists(common)) r.AddRange(Directory.GetDirectories(common));
+                    }
+                }
+            }
+            catch { }
+
+            // Riot (LoL e Valorant)
+            try
+            {
+                var meta = IOPath.Combine(pd, @"Riot Games\Metadata");
+                if (Directory.Exists(meta))
+                    foreach (var f in Directory.GetFiles(meta, "*.product_settings.yaml", SearchOption.AllDirectories))
+                    {
+                        var m = Regex.Match(File.ReadAllText(f), "product_install_full_path:\\s*\"?([^\"\\r\\n]+)");
+                        if (m.Success) r.Add(m.Groups[1].Value.Trim().Replace('/', '\\'));
+                    }
+            }
+            catch { }
+
+            // "Aplicativos instalados" do Windows (Battle.net, EA, Ubisoft, Riot...)
+            var keys = All.SelectMany(g => g.Keys).ToList();
+            foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
+                foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" })
+                {
+                    try
+                    {
+                        using (var u = hive.OpenSubKey(path))
+                        {
+                            if (u == null) continue;
+                            foreach (var sub in u.GetSubKeyNames())
+                            {
+                                try
+                                {
+                                    using (var k = u.OpenSubKey(sub))
+                                    {
+                                        var name = k.GetValue("DisplayName") as string;
+                                        var loc = k.GetValue("InstallLocation") as string;
+                                        if (name == null || string.IsNullOrWhiteSpace(loc)) continue;
+                                        if (keys.Any(x => name.IndexOf(x, StringComparison.OrdinalIgnoreCase) >= 0)) r.Add(loc.Trim('"', ' '));
+                                    }
+                                }
+                                catch { }
+                            }
+                        }
+                    }
+                    catch { }
+                }
+
+            // pastas padrão
+            foreach (var d in DriveInfo.GetDrives())
+            {
+                try
+                {
+                    if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
+                    r.Add(IOPath.Combine(d.RootDirectory.FullName, "Riot Games"));
+                    foreach (var n in new[] { "Games", "Jogos", @"Program Files\Epic Games", "SteamLibrary\\steamapps\\common", "XboxGames" })
+                    {
+                        var dir = IOPath.Combine(d.RootDirectory.FullName, n);
+                        if (Directory.Exists(dir)) r.AddRange(Directory.GetDirectories(dir));
+                    }
+                }
+                catch { }
+            }
+            foreach (var n in new[] { "Overwatch", "Call of Duty", "Battle.net", @"Ubisoft\Ubisoft Game Launcher\games", "EA Games", "Steam\\steamapps\\common" })
+            {
+                r.Add(IOPath.Combine(pf86, n)); r.Add(IOPath.Combine(pf, n));
+            }
+            r.Add(IOPath.Combine(Local, @"Roblox\Versions"));
+            r.Add(IOPath.Combine(pf86, @"Roblox\Versions"));
+
+            return r.Where(x => { try { return Directory.Exists(x); } catch { return false; } }).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        // procura os .exe dos jogos dentro de uma pasta (até 6 níveis)
+        static void SearchIn(string root, List<GameEntry> missing)
+        {
+            var queue = new Queue<KeyValuePair<string, int>>();
+            queue.Enqueue(new KeyValuePair<string, int>(root, 0));
+            int visited = 0;
+            while (queue.Count > 0 && missing.Count > 0 && visited < 4000)
+            {
+                var cur = queue.Dequeue(); visited++;
+                foreach (var g in missing.ToList())
+                {
+                    var exe = IOPath.Combine(cur.Key, g.Proc + ".exe");
+                    if (File.Exists(exe)) { Remember(g.Id, exe); missing.Remove(g); }
+                }
+                if (cur.Value >= 6) continue;
+                try
+                {
+                    foreach (var d in Directory.GetDirectories(cur.Key))
+                    {
+                        var n = IOPath.GetFileName(d);
+                        if (n.StartsWith(".") || n.Equals("__pycache__") || n.Equals("Content", StringComparison.OrdinalIgnoreCase) || n.Equals("Paks", StringComparison.OrdinalIgnoreCase)) continue;
+                        queue.Enqueue(new KeyValuePair<string, int>(d, cur.Value + 1));
+                    }
+                }
+                catch { }
+            }
+        }
+
+        public static void Scan()
+        {
+            Scanning = true;
+            try
+            {
+                // jogos abertos agora (inclusive o cliente/launcher): o caminho vem do próprio processo
+                foreach (var g in All.Where(x => x.Id != "minecraft"))
+                {
+                    foreach (var name in new[] { g.Proc }.Concat(g.Alt))
+                        foreach (var p in Process.GetProcessesByName(name))
+                        {
+                            try
+                            {
+                                var file = p.MainModule.FileName;
+                                if (name == g.Proc) Remember(g.Id, file);
+                                else SearchIn(IOPath.GetDirectoryName(file), new List<GameEntry> { g });
+                            }
+                            catch { }
+                        }
+                }
+                var missing = All.Where(g => g.Id != "minecraft" && ExeOf(g) == null).ToList();
+                foreach (var root in Roots())
+                {
+                    if (missing.Count == 0) break;
+                    SearchIn(root, missing);
+                }
+                Log.Write("Jogos: busca concluída, " + Found().Count + " jogo(s) encontrado(s).");
+            }
+            catch (Exception ex) { Log.Write("Jogos: erro na busca: " + ex.Message); }
+            finally { Scanning = false; ScannedNow = true; }
+        }
 
         // caminho do .exe, se o Modo Jogo ou você já anotou
         public static string ExeOf(GameEntry g)
         {
-            return PerGame.List().FirstOrDefault(p => IOPath.GetFileNameWithoutExtension(p).Equals(g.Proc, StringComparison.OrdinalIgnoreCase));
+            var mine = PerGame.List().FirstOrDefault(p => IOPath.GetFileNameWithoutExtension(p).Equals(g.Proc, StringComparison.OrdinalIgnoreCase));
+            if (mine != null) return mine;
+            string f;
+            return Found().TryGetValue(g.Id, out f) ? f : null;
         }
 
         public static bool Detected(GameEntry g)
