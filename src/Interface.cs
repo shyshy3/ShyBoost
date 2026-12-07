@@ -31,6 +31,11 @@ namespace OtimizadorJogos
                 Updater.Finish(pid, args[2]);
                 return;
             }
+            if (args.Any(a => a.Equals("--limpeza", StringComparison.OrdinalIgnoreCase)))
+            {
+                ScheduledClean.Run();
+                return;
+            }
             if (args.Any(a => a.Equals("--modojogo", StringComparison.OrdinalIgnoreCase)))
             {
                 GameMode.RunWatcher();
@@ -137,6 +142,8 @@ namespace OtimizadorJogos
                 { "Windows",    new PageDef { Title = "Windows",       Sub = "Ajustes do Windows para jogo, desempenho, privacidade e interface. Cada um pode ser desfeito.", Build = BuildWindows } },
                 { "Servicos",   new PageDef { Title = "Serviços e apps", Sub = "Serviços do Windows, apps de fábrica e o que abre junto com o Windows.", Build = BuildInicializacao } },
                 { "Jogos",      new PageDef { Title = "Jogos",         Sub = "Abra um jogo e aplique um perfil pronto de desempenho, ou ajuste cada opção.", Build = BuildJogosPage } },
+                { "Rede",       new PageDef { Title = "Rede",          Sub = "Ping, oscilação e perda até os servidores de jogos, e o DNS mais rápido para você.", Build = BuildRede } },
+                { "Drivers",    new PageDef { Title = "Drivers",       Sub = "Drivers instalados, dispositivos com problema e onde baixar versões novas.", Build = BuildDrivers } },
                 { "Limpeza",    new PageDef { Title = "Limpeza",       Sub = "Veja quanto espaço dá para liberar e escolha exatamente o que apagar.", Build = BuildLimpeza } },
                 { "Monitor",    new PageDef { Title = "Monitoramento", Sub = "Processador, placa de vídeo, memória e disco em tempo real.", Build = BuildMonitor } },
                 { "Config",     new PageDef { Title = "Configurações", Sub = "Preferências, temas de cores e opções avançadas.", Build = BuildConfig } }
@@ -1422,6 +1429,8 @@ namespace OtimizadorJogos
                          int rc = await Task.Run(() => Fixes.DismCleanup());
                          Status(rc == 0 ? "Limpeza do DISM concluída." : "O DISM terminou com o código " + rc + ".", rc != 0);
                      }, true), null, Badge(Recs.Opc, Cor.Blue)));
+
+            BuildLimpezaAuto();
         }
 
         async void Clean()

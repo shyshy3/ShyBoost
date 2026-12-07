@@ -868,6 +868,7 @@ namespace OtimizadorJogos
             if (!File.Exists(StateFile)) File.WriteAllText(StateFile, Power.GetOverlay());
             Power.SetOverlay(Power.Best);
             try { PerGame.Add(gp.MainModule.FileName); } catch { }      // anota onde o jogo está instalado (aba Jogos)
+            FpsRec.Start(gp, g.Nome);                                    // mede o FPS da partida (aba Jogos)
             string prio = TryHigh(gp) ? "prioridade alta" : "prioridade não alterada (o jogo bloqueia)";
             string gpuMsg = "";
             try
@@ -911,6 +912,7 @@ namespace OtimizadorJogos
             catch { }
             Power.SetOverlay(o);
             Log.Write("[Modo Jogo] " + nome + " fechou: energia voltou ao que era.");
+            FpsRec.Finish();
         }
 
         public static void RunWatcher()
@@ -919,6 +921,7 @@ namespace OtimizadorJogos
             using (var mtx = new Mutex(true, MutexName, out created))
             {
                 if (!created) return;
+                FpsRec.Finish();                 // medição que ficou pela metade (PC desligado no meio do jogo)
                 string active = File.Exists(StateFile) ? "Jogo da sessão anterior" : null;
                 int activePid = -1;
                 DateTime cfgTime = DateTime.MinValue;

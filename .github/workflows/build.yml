@@ -24,6 +24,16 @@ jobs:
           (Get-Content $a -Raw -Encoding utf8) -replace '"1\.0\.0\.0"', "`"$v.0`"" | Set-Content $a -Encoding utf8BOM -NoNewline
           "VERSION=$v" >> $env:GITHUB_ENV
 
+      - name: Baixar o PresentMon (medidor de FPS, Intel, licença MIT)
+        continue-on-error: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo GameTechDev/PresentMon --pattern "PresentMon-*-x64.exe" --dir pm
+          $f = Get-ChildItem pm -Filter "PresentMon-*-x64.exe" | Where-Object { $_.Name -notmatch "arm" } | Select-Object -First 1
+          if ($f) { Copy-Item $f.FullName presentmon.exe; Write-Host "PresentMon:" $f.Name }
+
       - name: Compilar
         shell: cmd
         run: call build.cmd ShyBoost.exe

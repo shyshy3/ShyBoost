@@ -19,7 +19,8 @@ namespace OtimizadorJogos
     // ------------------------------------------------------------------ preferências do app
     public static class Settings
     {
-        public static bool Animacoes = true, VerificarAtualizacao = true;
+        public static bool Animacoes = true, VerificarAtualizacao = true, MedirFps = true;
+        public static string LimpezaFreq = "off", LimpezaItens = "tempu,tempw", LimpezaUltima = "";
         static string FilePath { get { return System.IO.Path.Combine(Log.Dir, "config.txt"); } }
 
         public static void Load()
@@ -33,6 +34,10 @@ namespace OtimizadorJogos
                     string k = l.Substring(0, i).Trim(), v = l.Substring(i + 1).Trim();
                     if (k == "Animacoes") Animacoes = v == "1";
                     if (k == "VerificarAtualizacao") VerificarAtualizacao = v == "1";
+                    if (k == "MedirFps") MedirFps = v == "1";
+                    if (k == "LimpezaFreq") LimpezaFreq = v;
+                    if (k == "LimpezaItens") LimpezaItens = v;
+                    if (k == "LimpezaUltima") LimpezaUltima = v;
                 }
             }
             catch { }
@@ -43,7 +48,8 @@ namespace OtimizadorJogos
             try
             {
                 Directory.CreateDirectory(Log.Dir);
-                File.WriteAllText(FilePath, "Animacoes=" + (Animacoes ? "1" : "0") + "\r\nVerificarAtualizacao=" + (VerificarAtualizacao ? "1" : "0") + "\r\n");
+                File.WriteAllText(FilePath, "Animacoes=" + (Animacoes ? "1" : "0") + "\r\nVerificarAtualizacao=" + (VerificarAtualizacao ? "1" : "0") +
+                    "\r\nMedirFps=" + (MedirFps ? "1" : "0") + "\r\nLimpezaFreq=" + LimpezaFreq + "\r\nLimpezaItens=" + LimpezaItens + "\r\nLimpezaUltima=" + LimpezaUltima + "\r\n");
             }
             catch { }
         }
@@ -660,6 +666,8 @@ namespace OtimizadorJogos
                      Toggle(Settings.Animacoes, v => { Settings.Animacoes = v; Settings.Save(); Refresh(); })));
 
             BuildAparencia();
+
+            BuildTransfer();
 
             Section("Avançado");
             Add(Card("Ponto de restauração", "Cria um ponto para voltar o Windows exatamente como está agora.", Cor.Accent, null, Btn("Criar", CreateRestorePoint, true)));

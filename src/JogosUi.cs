@@ -163,6 +163,7 @@ namespace OtimizadorJogos
                                ", num formato que muda a cada atualização. Para não arriscar estragar o arquivo, ajuste o vídeo no jogo. Aqui você liga o Modo Jogo e os ajustes do Windows para ele.", 12, Cor.Sub), 16, 14));
             }
 
+            BuildFpsHistory(g);
             BuildGameWindows(g);
             BuildGameModeLink();
             BuildShaderCache();
@@ -316,7 +317,11 @@ namespace OtimizadorJogos
             if (running) { Dlg("Feche o " + g.Nome + " antes de salvar. Ele regrava o arquivo de configuração quando fecha e desfaria as mudanças.", g.Nome, MessageBoxButton.OK, MessageBoxImage.Warning); return; }
             try
             {
+                string pname = "Personalizado";
+                foreach (var pn in PresetNames)
+                    if (v.Presets[pn].All(kv => { string x; return gameForm.TryGetValue(kv.Key, out x) && x == kv.Value; })) { pname = pn; break; }
                 Games.Save(g, v, gameForm);
+                GameProfiles.Set(g.Id, pname);
                 gameOrig = Games.Read(v);
                 gameForm = new Dictionary<string, string>(gameOrig);
                 Status(g.Nome + ": configuração salva. Abra o jogo para ver.");

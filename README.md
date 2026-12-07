@@ -15,3 +15,7 @@ Rode `Montar Shy Boost.bat`. Ele usa o compilador de C# que já vem no Windows (
 - Windows: jogos, desempenho, energia, privacidade, interface e programas
 - Serviços e apps: níveis de serviços, apps de fábrica e inicialização
 - Modo Jogo automático, limpeza, monitores, hardware e temas de cores
+
+## Créditos
+
+O medidor de FPS usa o [PresentMon](https://github.com/GameTechDev/PresentMon), da Intel (licença MIT).

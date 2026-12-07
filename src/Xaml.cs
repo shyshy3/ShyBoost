@@ -291,6 +291,8 @@ namespace OtimizadorJogos
           <RadioButton x:Name='NavWindows'    Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE770;' Content='Windows'/>
           <RadioButton x:Name='NavServicos'   Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE912;' Content='Serviços e apps'/>
           <RadioButton x:Name='NavJogos'      Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE7FC;' Content='Jogos'/>
+          <RadioButton x:Name='NavRede'       Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE968;' Content='Rede'/>
+          <RadioButton x:Name='NavDrivers'    Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE964;' Content='Drivers'/>
           <RadioButton x:Name='NavLimpeza'    Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE74D;' Content='Limpeza'/>
           <RadioButton x:Name='NavMonitor'    Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE9D2;' Content='Monitoramento'/>
           <RadioButton x:Name='NavConfig'     Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE713;' Content='Configurações'/>
