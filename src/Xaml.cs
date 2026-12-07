@@ -7,7 +7,7 @@ namespace OtimizadorJogos
         public const string Main = @"
 <Window xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
         xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
-        Title='Shy Boost' Width='1180' Height='780' MinWidth='940' MinHeight='600'
+        Title='Shy Boost' Width='1240' Height='800' MinWidth='1000' MinHeight='640'
         WindowStartupLocation='CenterScreen' Background='{DynamicResource BgGrad}'
         FontFamily='Segoe UI Variable Text, Segoe UI' TextOptions.TextFormattingMode='Display'
         UseLayoutRounding='True'>
@@ -21,7 +21,10 @@ namespace OtimizadorJogos
     <LinearGradientBrush x:Key='BgGrad' StartPoint='0,0' EndPoint='1,1'>
       <GradientStop Color='#17162A' Offset='0'/><GradientStop Color='#1D1A33' Offset='1'/>
     </LinearGradientBrush>
-    <SolidColorBrush x:Key='SideBrush' Color='#141325'/>
+    <SolidColorBrush x:Key='SideBrush' Color='#B3120F28'/>
+    <RadialGradientBrush x:Key='GlowA'><GradientStop Color='#667C3AED' Offset='0'/><GradientStop Color='#007C3AED' Offset='1'/></RadialGradientBrush>
+    <RadialGradientBrush x:Key='GlowB'><GradientStop Color='#40B26BFF' Offset='0'/><GradientStop Color='#00B26BFF' Offset='1'/></RadialGradientBrush>
+    <LinearGradientBrush x:Key='StreakBrush' StartPoint='0,0' EndPoint='1,0'><GradientStop Color='#00B26BFF' Offset='0'/><GradientStop Color='#55B26BFF' Offset='1'/></LinearGradientBrush>
     <SolidColorBrush x:Key='CardBrush' Color='#211F35'/>
     <SolidColorBrush x:Key='HoverBrush' Color='#28263F'/>
     <SolidColorBrush x:Key='TrackBrush' Color='#2E2B47'/>
@@ -242,49 +245,54 @@ namespace OtimizadorJogos
       <ColumnDefinition Width='*'/>
     </Grid.ColumnDefinitions>
 
+    <!-- Fundo: brilhos e riscos de luz -->
+    <Canvas Grid.ColumnSpan='2' IsHitTestVisible='False' ClipToBounds='True'>
+      <Ellipse Width='760' Height='620' Canvas.Left='520' Canvas.Top='-260' Fill='{DynamicResource GlowA}'/>
+      <Ellipse Width='620' Height='520' Canvas.Left='-220' Canvas.Top='420' Fill='{DynamicResource GlowB}'/>
+      <Ellipse Width='420' Height='380' Canvas.Left='880' Canvas.Top='480' Fill='{DynamicResource GlowB}' Opacity='0.7'/>
+      <Rectangle Width='520' Height='2' Canvas.Left='-60' Canvas.Top='160' Fill='{DynamicResource StreakBrush}' Opacity='0.5'>
+        <Rectangle.RenderTransform><RotateTransform Angle='-32'/></Rectangle.RenderTransform>
+      </Rectangle>
+      <Rectangle Width='700' Height='2' Canvas.Left='700' Canvas.Top='760' Fill='{DynamicResource StreakBrush}' Opacity='0.45'>
+        <Rectangle.RenderTransform><RotateTransform Angle='-32'/></Rectangle.RenderTransform>
+      </Rectangle>
+      <Rectangle Width='380' Height='1' Canvas.Left='760' Canvas.Top='520' Fill='{DynamicResource StreakBrush}' Opacity='0.35'>
+        <Rectangle.RenderTransform><RotateTransform Angle='-32'/></Rectangle.RenderTransform>
+      </Rectangle>
+    </Canvas>
+
     <!-- Menu lateral -->
-    <Border Background='{DynamicResource SideBrush}'>
+    <Border Background='{DynamicResource SideBrush}' BorderBrush='#14FFFFFF' BorderThickness='0,0,1,0'>
       <DockPanel Margin='14,20,14,14'>
-        <StackPanel DockPanel.Dock='Top' Orientation='Horizontal' Margin='6,0,0,22'>
-          <Border Width='34' Height='34' CornerRadius='10' Background='{DynamicResource AccentGrad}' Margin='0,0,10,0'>
-            <Border.Effect><DropShadowEffect Color='{DynamicResource AccentColor}' BlurRadius='20' ShadowDepth='0' Opacity='0.55'/></Border.Effect>
-            <TextBlock Text='&#xE945;' FontFamily='{StaticResource Icons}' FontSize='16' Foreground='White'
-                       HorizontalAlignment='Center' VerticalAlignment='Center'/>
-          </Border>
-          <StackPanel VerticalAlignment='Center'>
-            <TextBlock x:Name='AppName' Text='Shy Boost' FontSize='16' FontWeight='Bold' Foreground='White'/>
-            <TextBlock x:Name='AppBy' Text='por Shy' FontSize='11' Foreground='{DynamicResource SubBrush}' Margin='0,-2,0,0'/>
-          </StackPanel>
+        <StackPanel DockPanel.Dock='Top' Orientation='Horizontal' Margin='4,0,0,26'>
+          <ContentControl x:Name='LogoHost' Margin='0,0,10,0' VerticalAlignment='Center'/>
+          <ContentControl x:Name='WordHost' VerticalAlignment='Center'/>
         </StackPanel>
 
-        <Border DockPanel.Dock='Bottom' Background='{DynamicResource CardBrush}' CornerRadius='13' Padding='10,9' Cursor='Hand' x:Name='ModoChip'>
-          <StackPanel Orientation='Horizontal'>
-            <Border Width='28' Height='28' CornerRadius='8' x:Name='ModoChipIcon' Background='{DynamicResource TrackBrush}'>
-              <TextBlock Text='&#xE7FC;' FontFamily='{StaticResource Icons}' FontSize='15' Foreground='White'
-                         HorizontalAlignment='Center' VerticalAlignment='Center'/>
-            </Border>
-            <StackPanel Margin='10,0,0,0' VerticalAlignment='Center'>
-              <TextBlock Text='Modo Jogo' FontSize='12' FontWeight='SemiBold' Foreground='White'/>
-              <TextBlock x:Name='ModoChipText' Text='Desligado' FontSize='11' Foreground='{DynamicResource SubBrush}'/>
+        <StackPanel DockPanel.Dock='Bottom'>
+          <Border Background='{DynamicResource CardBrush}' BorderBrush='#22FFFFFF' BorderThickness='1' CornerRadius='13' Padding='10,9' Cursor='Hand' x:Name='ModoChip'>
+            <StackPanel Orientation='Horizontal'>
+              <Border Width='30' Height='30' CornerRadius='9' x:Name='ModoChipIcon' Background='{DynamicResource TrackBrush}'>
+                <TextBlock Text='&#xE7FC;' FontFamily='{StaticResource Icons}' FontSize='14' Foreground='White'
+                           HorizontalAlignment='Center' VerticalAlignment='Center'/>
+              </Border>
+              <StackPanel Margin='10,0,0,0' VerticalAlignment='Center'>
+                <TextBlock Text='Modo Jogo' FontSize='12' FontWeight='SemiBold' Foreground='White'/>
+                <TextBlock x:Name='ModoChipText' Text='Desligado' FontSize='11' Foreground='{DynamicResource SubBrush}'/>
+              </StackPanel>
             </StackPanel>
-          </StackPanel>
-        </Border>
+          </Border>
+          <TextBlock x:Name='VersionText' FontSize='10.5' Foreground='{DynamicResource MutedBrush}' Margin='6,10,0,0'/>
+        </StackPanel>
 
-        <ScrollViewer VerticalScrollBarVisibility='Auto'>
-          <StackPanel>
-            <TextBlock Text='Geral' FontSize='11' Foreground='{DynamicResource MutedBrush}' Margin='12,0,0,4'/>
-            <RadioButton x:Name='NavVisao'         Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE80F;' Content='Visão geral'/>
-            <RadioButton x:Name='NavInputLag'      Style='{StaticResource Nav}' GroupName='nav' Tag='&#xEC4A;' Content='Input Lag'/>
-            <RadioButton x:Name='NavWindows'       Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE770;' Content='Windows'/>
-            <RadioButton x:Name='NavTela'          Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE7F4;' Content='Tela e notebook'/>
-            <RadioButton x:Name='NavModoJogo'      Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE945;' Content='Modo Jogo'/>
-            <TextBlock Text='Sistema' FontSize='11' Foreground='{DynamicResource MutedBrush}' Margin='12,14,0,4'/>
-            <RadioButton x:Name='NavInicializacao' Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE912;' Content='Serviços e apps'/>
-            <RadioButton x:Name='NavLimpeza'       Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE74D;' Content='Limpeza'/>
-            <RadioButton x:Name='NavHardware'      Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE950;' Content='Hardware'/>
-            <RadioButton x:Name='NavAparencia'     Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE790;' Content='Aparência'/>
-          </StackPanel>
-        </ScrollViewer>
+        <StackPanel>
+          <RadioButton x:Name='NavVisao'      Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE80F;' Content='Início'/>
+          <RadioButton x:Name='NavOtimizacao' Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE945;' Content='Otimização'/>
+          <RadioButton x:Name='NavJogos'      Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE7FC;' Content='Jogos'/>
+          <RadioButton x:Name='NavLimpeza'    Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE74D;' Content='Limpeza'/>
+          <RadioButton x:Name='NavMonitor'    Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE9D2;' Content='Monitoramento'/>
+          <RadioButton x:Name='NavConfig'     Style='{StaticResource Nav}' GroupName='nav' Tag='&#xE713;' Content='Configurações'/>
+        </StackPanel>
       </DockPanel>
     </Border>
 

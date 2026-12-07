@@ -43,9 +43,9 @@ namespace OtimizadorJogos
 
     static class Cor
     {
-        public static string Green = "#34D399", Yellow = "#FBBF24", Red = "#F87171", Gray = "#6B6884", Text = "#F1F0F7", Sub = "#8E8BA8",
-                             Card = "#211F35", CardHover = "#28263F", Border = "#2A2842", Accent = "#A26BFA", Pink = "#EC6AA8", Blue = "#4F8BFF",
-                             Inner = "#1A1930", Track = "#2E2B47";
+        public static string Green = "#34D399", Yellow = "#FBBF24", Red = "#F87171", Gray = "#6B6884", Text = "#F1F0F7", Sub = "#9A96B8",
+                             Card = "#14FFFFFF", CardHover = "#24FFFFFF", Border = "#1FFFFFFF", Accent = "#A26BFA", Pink = "#EC6AA8", Blue = "#4F8BFF",
+                             Inner = "#33000000", Track = "#26FFFFFF";
     }
 
     // ------------------------------------------------------------------ Temas de cor
@@ -55,7 +55,7 @@ namespace OtimizadorJogos
     {
         public static readonly Theme[] All =
         {
-            new Theme { Nome = "Roxo Neon",        A = "#7C3AED", B2 = "#B26BFF", Accent = "#A26BFA", Bg1 = "#17162A", Bg2 = "#1D1A33", Side = "#141325", Card = "#211F35", Hover = "#28263F", Track = "#2E2B47", Inner = "#1A1930", Ghost = "#2B2944", Sub = "#8E8BA8", Muted = "#5F5C7A" },
+            new Theme { Nome = "Roxo Neon",        A = "#7C3AED", B2 = "#B26BFF", Accent = "#A26BFA", Bg1 = "#17152F", Bg2 = "#1D1545", Side = "#120F28", Card = "#211F35", Hover = "#28263F", Track = "#2E2B47", Inner = "#1A1930", Ghost = "#2B2944", Sub = "#8E8BA8", Muted = "#5F5C7A" },
             new Theme { Nome = "Azul Oceano",      A = "#2563EB", B2 = "#38BDF8", Accent = "#5AA9FF", Bg1 = "#101827", Bg2 = "#132033", Side = "#0D1422", Card = "#17223A", Hover = "#1D2A46", Track = "#263452", Inner = "#121B2E", Ghost = "#1F2B45", Sub = "#8A9BB8", Muted = "#55657F" },
             new Theme { Nome = "Ciano Cyber",      A = "#06B6D4", B2 = "#A855F7", Accent = "#22D3EE", Bg1 = "#0E1322", Bg2 = "#141A2E", Side = "#0B1020", Card = "#18203A", Hover = "#1E2846", Track = "#28324F", Inner = "#121A30", Ghost = "#1F2944", Sub = "#8C9AB8", Muted = "#56637F" },
             new Theme { Nome = "Rosa Sakura",      A = "#DB2777", B2 = "#F472B6", Accent = "#F472B6", Bg1 = "#1E1420", Bg2 = "#25172A", Side = "#191019", Card = "#2A1A2C", Hover = "#332036", Track = "#3D2740", Inner = "#211523", Ghost = "#33213A", Sub = "#B08DA8", Muted = "#7A5C74" },
@@ -87,7 +87,7 @@ namespace OtimizadorJogos
 
     class PageDef { public string Title, Sub; public Action Build; }
 
-    public class Ui
+    public partial class Ui
     {
         public Window Window;
         StackPanel content;
@@ -102,18 +102,21 @@ namespace OtimizadorJogos
         TextBlock chipText;
         Border chipIcon;
         Theme theme;
+        ContentControl logoHost, wordHost;
         UpdateInfo update;
         IntPtr hwnd;
         static readonly FontFamily IconFont = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
 
         public Ui()
         {
+            Settings.Load();
             Window = (Window)XamlReader.Parse(Xaml.Main);
             Window.Title = AppInfo.Nome;
-            ((TextBlock)Window.FindName("AppName")).Text = AppInfo.Nome;
-            ((TextBlock)Window.FindName("AppBy")).Text = "por " + AppInfo.Autor;
             ((TextBlock)Window.FindName("Credit")).Text = AppInfo.Nome + " " + AppInfo.Versao + "  •  feito por " + AppInfo.Autor;
+            logoHost = (ContentControl)Window.FindName("LogoHost");
+            wordHost = (ContentControl)Window.FindName("WordHost");
             ApplyTheme(Themes.Load());
+            ((TextBlock)Window.FindName("VersionText")).Text = "versão " + AppInfo.Versao + "  •  por " + AppInfo.Autor;
             content = (StackPanel)Window.FindName("PageContent");
             titleTb = (TextBlock)Window.FindName("PageTitle");
             subTb = (TextBlock)Window.FindName("PageSub");
@@ -122,15 +125,12 @@ namespace OtimizadorJogos
 
             pages = new Dictionary<string, PageDef>
             {
-                { "Visao",         new PageDef { Title = "Visão geral",   Sub = "Resumo do PC. Verde = como recomendado, amarelo = vale olhar. Nada muda até você clicar.", Build = BuildVisao } },
-                { "InputLag",      new PageDef { Title = "Input Lag",     Sub = "Menos atraso entre o clique e a tela. Cada ajuste guarda o valor original e pode ser desfeito.", Build = BuildInputLag } },
-                { "Windows",       new PageDef { Title = "Windows",       Sub = "Ajustes do Windows para jogo, desempenho, privacidade e interface. Cada um guarda o valor original e pode ser desfeito.", Build = BuildWindows } },
-                { "Tela",          new PageDef { Title = "Tela e notebook", Sub = "Taxa de atualização dos monitores e dicas do app do fabricante.", Build = BuildTela } },
-                { "ModoJogo",      new PageDef { Title = "Modo Jogo",     Sub = "Quando um jogo abre, ele ganha prioridade e o PC vai para o máximo de desempenho. Ao fechar o jogo, tudo volta.", Build = BuildModoJogo } },
-                { "Inicializacao", new PageDef { Title = "Serviços e apps", Sub = "Desligue o que roda à toa, o que abre junto com o Windows e os apps de fábrica. Tudo pode ser desfeito, menos remover apps (esses voltam pela Microsoft Store).", Build = BuildInicializacao } },
-                { "Limpeza",       new PageDef { Title = "Limpeza",       Sub = "Libere espaço escolhendo exatamente o que apagar.", Build = BuildLimpeza } },
-                { "Aparencia",     new PageDef { Title = "Aparência", Sub = "Escolha o tema de cores do " + AppInfo.Nome + ". Muda na hora e fica salvo.", Build = BuildAparencia } },
-                { "Hardware",      new PageDef { Title = "Hardware",      Sub = "Só leitura: processador, placa de vídeo, memória e discos.", Build = BuildHardware } }
+                { "Visao",      new PageDef { Title = "Início",        Sub = "Como está o seu PC e otimização com um clique.", Build = BuildInicio } },
+                { "Otimizacao", new PageDef { Title = "Otimização",    Sub = "Recomendações, Input Lag, ajustes do Windows, serviços, apps e processos. Tudo pode ser desfeito.", Build = BuildOtimizacao } },
+                { "Jogos",      new PageDef { Title = "Jogos",         Sub = "Modo Jogo automático, monitores e dicas para o notebook.", Build = BuildJogosPage } },
+                { "Limpeza",    new PageDef { Title = "Limpeza",       Sub = "Veja quanto espaço dá para liberar e escolha exatamente o que apagar.", Build = BuildLimpeza } },
+                { "Monitor",    new PageDef { Title = "Monitoramento", Sub = "Processador, placa de vídeo, memória e disco em tempo real.", Build = BuildMonitor } },
+                { "Config",     new PageDef { Title = "Configurações", Sub = "Preferências, temas de cores e opções avançadas.", Build = BuildConfig } }
             };
 
             foreach (var n in pages.Keys)
@@ -154,14 +154,15 @@ namespace OtimizadorJogos
             statusDot = (Ellipse)Window.FindName("StatusDot");
             chipText = (TextBlock)Window.FindName("ModoChipText");
             chipIcon = (Border)Window.FindName("ModoChipIcon");
-            ((Border)Window.FindName("ModoChip")).MouseLeftButtonUp += (s, e) => Go("ModoJogo");
+            ((Border)Window.FindName("ModoChip")).MouseLeftButtonUp += (s, e) => Go("Jogos");
             Window.SourceInitialized += (s, e) => { hwnd = new WindowInteropHelper(Window).Handle; ApplyCaption(); };
-            ((Button)Window.FindName("BtnTheme")).Click += (s, e) => Go("Aparencia");
+            ((Button)Window.FindName("BtnTheme")).Click += (s, e) => Go("Config");
             ((Button)Window.FindName("BtnUpdate")).Click += (s, e) => InstallUpdate();
             Window.Loaded += (s, e) =>
             {
+                StartLive();
                 navs["Visao"].IsChecked = true;
-                CheckUpdate(true);
+                if (Settings.VerificarAtualizacao) CheckUpdate(true);
                 Task.Run(() => GameMode.RefreshWatcherIfOld());
             };
         }
@@ -182,7 +183,7 @@ namespace OtimizadorJogos
             if (pendingClear)
             {
                 pendingClear = false;
-                content.Children.Clear();
+                ClearContent();
                 double off = savedOffset;
                 Window.Dispatcher.BeginInvoke(new Action(() => scroll.ScrollToVerticalOffset(off)), System.Windows.Threading.DispatcherPriority.Loaded);
             }
@@ -200,14 +201,18 @@ namespace OtimizadorJogos
         void ApplyTheme(Theme t)
         {
             theme = t;
-            Cor.Accent = t.Accent; Cor.Card = t.Card; Cor.CardHover = t.Hover; Cor.Track = t.Track;
-            Cor.Inner = t.Inner; Cor.Sub = t.Sub; Cor.Border = t.Track;
+            Cor.Accent = t.Accent; Cor.Sub = t.Sub;
             var r = Window.Resources;
             r["AccentColor"] = C(t.Accent);
             r["AccentGrad"] = Grad(t.A, t.B2);
             r["BgGrad"] = Grad(t.Bg1, t.Bg2);
-            r["SideBrush"] = B(t.Side); r["CardBrush"] = B(t.Card); r["HoverBrush"] = B(t.Hover); r["TrackBrush"] = B(t.Track);
-            r["GhostBrush"] = B(t.Ghost); r["SubBrush"] = B(t.Sub); r["MutedBrush"] = B(t.Muted);
+            r["SideBrush"] = B("#B3" + t.Side.Substring(1)); r["CardBrush"] = B(Cor.Card); r["HoverBrush"] = B(Cor.CardHover); r["TrackBrush"] = B(Cor.Track);
+            r["GhostBrush"] = B("#1FFFFFFF"); r["SubBrush"] = B(t.Sub); r["MutedBrush"] = B(t.Muted);
+            var ca = C(t.A); var cb = C(t.B2);
+            r["GlowA"] = new RadialGradientBrush(Color.FromArgb(0x66, ca.R, ca.G, ca.B), Color.FromArgb(0, ca.R, ca.G, ca.B));
+            r["GlowB"] = new RadialGradientBrush(Color.FromArgb(0x40, cb.R, cb.G, cb.B), Color.FromArgb(0, cb.R, cb.G, cb.B));
+            r["StreakBrush"] = new LinearGradientBrush(Color.FromArgb(0, cb.R, cb.G, cb.B), Color.FromArgb(0x55, cb.R, cb.G, cb.B), 0);
+            if (logoHost != null) { logoHost.Content = LogoMark(36); wordHost.Content = Wordmark(19); }
             ApplyCaption();
         }
 
@@ -317,7 +322,7 @@ namespace OtimizadorJogos
         // Cartão clicável para o painel (Visão geral)
         Border Tile(Brush bg, string page, UIElement child, double height = 0)
         {
-            var b = new Border { Background = bg, CornerRadius = new CornerRadius(16), Padding = new Thickness(16), Margin = new Thickness(0, 0, 10, 10), Child = child };
+            var b = new Border { Background = bg, CornerRadius = new CornerRadius(16), Padding = new Thickness(16), Margin = new Thickness(0, 0, 10, 10), Child = child, BorderBrush = GlassBorder(), BorderThickness = new Thickness(1) };
             if (height > 0) b.Height = height;
             var tt = new TranslateTransform();
             b.RenderTransform = tt;
@@ -349,7 +354,7 @@ namespace OtimizadorJogos
         {
             var border = new Border
             {
-                Background = B(Cor.Card), CornerRadius = new CornerRadius(14),
+                Background = B(Cor.Card), CornerRadius = new CornerRadius(14), BorderBrush = GlassBorder(), BorderThickness = new Thickness(1),
                 Padding = new Thickness(14, 11, 14, 11), Margin = new Thickness(0, 0, 0, 7)
             };
             var g = new Grid();
@@ -418,11 +423,13 @@ namespace OtimizadorJogos
             var p = pages[name];
             titleTb.Text = p.Title; subTb.Text = p.Sub;
             UpdateChip();
+            header = null; liveUpdate = null;
             if (changed) { pendingClear = false; content.Children.Clear(); }
             else { pendingClear = true; savedOffset = offset; }
             try { p.Build(); }
             catch (Exception ex) { Status("Erro ao montar a página: " + ex.Message, true); }
-            if (changed)
+            if (changed && !Settings.Animacoes) scroll.ScrollToTop();
+            else if (changed)
             {
                 scroll.ScrollToTop();
                 var tr = new TranslateTransform(0, 16);
@@ -520,7 +527,7 @@ namespace OtimizadorJogos
 
         FrameworkElement SettingsList(List<Setting> items, Dictionary<string, bool[]> st)
         {
-            var box = new Border { Background = B(Cor.Card), CornerRadius = new CornerRadius(14), Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(4) };
+            var box = new Border { Background = B(Cor.Card), CornerRadius = new CornerRadius(14), Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(4), BorderBrush = GlassBorder(), BorderThickness = new Thickness(1) };
             var sp = new StackPanel();
             for (int i = 0; i < items.Count; i++)
             {
@@ -613,7 +620,7 @@ namespace OtimizadorJogos
         // seletor de perfis em abas
         FrameworkElement ProfileTabs(string tab, Dictionary<string, bool[]> st)
         {
-            var box = new Border { Background = B(Cor.Card), CornerRadius = new CornerRadius(14), Padding = new Thickness(4), Margin = new Thickness(0, 0, 0, 10) };
+            var box = new Border { Background = B(Cor.Card), CornerRadius = new CornerRadius(14), Padding = new Thickness(4), Margin = new Thickness(0, 0, 0, 10), BorderBrush = GlassBorder(), BorderThickness = new Thickness(1) };
             var grid = new UniformGrid { Columns = Niveis.Length };
             string[] glyphs = { "\uEA18", "\uEC4A", "\uE945" };
             for (int i = 0; i < Niveis.Length; i++)
@@ -637,7 +644,7 @@ namespace OtimizadorJogos
                     b.MouseEnter += (o, e) => b.Background = B(Cor.CardHover);
                     b.MouseLeave += (o, e) => b.Background = Brushes.Transparent;
                 }
-                b.MouseLeftButtonUp += (o, e) => { ilTab = nv; Show("InputLag"); };
+                b.MouseLeftButtonUp += (o, e) => { ilTab = nv; GoOpt("InputLag"); };
                 grid.Children.Add(b);
             }
             box.Child = grid;
@@ -733,154 +740,6 @@ namespace OtimizadorJogos
 
         static void Put(Grid g, UIElement e, int col) { Grid.SetColumn(e, col); g.Children.Add(e); }
 
-        async void BuildVisao()
-        {
-            int ver = version;
-            Loading("Analisando o PC...");
-            int[] okc = new int[3], tot = new int[3];
-            List<StartupItem> items = null;
-            await Task.Run(() =>
-            {
-                for (int k = 0; k < 3; k++)
-                {
-                    string nv = Niveis[k];
-                    var lst = Tweaks.All.Where(x => x.Page == "InputLag" && x.Nivel == nv && x.Rec != Recs.Nao && x.IsSupported()).ToList();
-                    tot[k] = lst.Count; okc[k] = lst.Count(x => x.IsOn());
-                }
-                items = Startup.List();
-            });
-            if (ver != version) return;
-            content.Children.Clear();
-
-            // Saudação
-            var hello = new StackPanel { Margin = new Thickness(2, 0, 0, 14) };
-            hello.Children.Add(Text("Olá,", 17, Cor.Sub));
-            var name = new TextBlock { FontSize = 28, FontWeight = FontWeights.Bold, Foreground = B(Cor.Text), FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI") };
-            name.Inlines.Add(new Run(AppInfo.Autor + " "));
-            name.Inlines.Add(new Run("\uE945") { FontFamily = IconFont, FontSize = 21, Foreground = Grad("#F59E0B", "#EC4899") });
-            hello.Children.Add(name);
-            Add(hello);
-
-            if (!restoreDone)
-                Add(Card("Antes de mudar algo, crie um ponto de restauração", "Se alguma mudança não ficar do seu gosto, dá para voltar o Windows exatamente para como estava.", Cor.Accent, null, Btn("Criar agora", CreateRestorePoint)));
-
-            // Linha 1: Modo Jogo, Otimização, Disco
-            var row = Cols(3);
-
-            var cfg = GameMode.Load();
-            bool mjOn = cfg.Ativo;
-            var mj = new Grid();
-            mj.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            mj.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            mj.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var top = new DockPanel();
-            var more = Icon("\uE712", 16, "#FFFFFF"); DockPanel.SetDock(more, Dock.Right); top.Children.Add(more);
-            top.Children.Add(Text("Modo Jogo", 16, "#FFFFFF", true));
-            mj.Children.Add(top);
-            var mjDesc = Text("Prioridade alta e energia no máximo sempre que um jogo abre.", 12.5, "#E6E9FF");
-            mjDesc.Margin = new Thickness(0, 8, 0, 0); Grid.SetRow(mjDesc, 1); mj.Children.Add(mjDesc);
-            var bottom = new DockPanel(); Grid.SetRow(bottom, 2);
-            var count = Text(GameMode.AllGames(cfg).Count + " jogos", 12.5, "#E6E9FF"); DockPanel.SetDock(count, Dock.Right); count.VerticalAlignment = VerticalAlignment.Center;
-            bottom.Children.Add(count);
-            var pill = new Border { Background = B(mjOn ? "#3334D399" : "#33FFFFFF"), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 4, 12, 5), HorizontalAlignment = HorizontalAlignment.Left,
-                                    Child = new TextBlock { Text = mjOn ? "LIGADO" : "DESLIGADO", FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = B(mjOn ? "#A7F3D0" : "#FFFFFF") } };
-            bottom.Children.Add(pill);
-            mj.Children.Add(bottom);
-            Put(row, Tile(Grad(theme.A, theme.B2), "ModoJogo", mj, 160), 0);
-
-            // anéis por perfil
-            var fr = new double[3]; var legend = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(18, 0, 0, 0) };
-            string[] ringColors = { Cor.Accent, Cor.Pink, Cor.Blue };
-            for (int i = 0; i < 3; i++)
-            {
-                string nivel = Niveis[i];
-                int ok = okc[i], total = tot[i];
-                fr[i] = total == 0 ? 0 : ok / (double)total;
-                var item = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
-                var head = new StackPanel { Orientation = Orientation.Horizontal };
-                head.Children.Add(new Border { Width = 9, Height = 9, CornerRadius = new CornerRadius(3), Background = B(ringColors[i]), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
-                head.Children.Add(Text(nivel, 13, Cor.Text));
-                item.Children.Add(head);
-                var pct = Text(ok + " de " + total, 11.5, Cor.Sub); pct.Margin = new Thickness(17, 1, 0, 0);
-                item.Children.Add(pct);
-                legend.Children.Add(item);
-            }
-            var ringsRow = new StackPanel { Orientation = Orientation.Horizontal };
-            ringsRow.Children.Add(Rings(fr, new Brush[] { Grad(theme.A, theme.B2), Grad("#DB2777", "#F472B6"), Grad("#2563EB", "#60A5FA") }));
-            ringsRow.Children.Add(legend);
-            Put(row, Tile(B(Cor.Card), "InputLag", ringsRow, 160), 1);
-
-            // disco do sistema
-            var sys = System.IO.DriveInfo.GetDrives().FirstOrDefault(dr => dr.IsReady && dr.DriveType == System.IO.DriveType.Fixed &&
-                         dr.Name.StartsWith(Environment.GetEnvironmentVariable("SystemDrive") ?? "C:", StringComparison.OrdinalIgnoreCase));
-            var disk = new StackPanel();
-            var dh = new DockPanel();
-            var dIc = IconSquare("\uEDA2", Cor.Blue, 36); DockPanel.SetDock(dIc, Dock.Right); dh.Children.Add(dIc);
-            dh.Children.Add(Text("Disco " + (sys != null ? sys.Name.TrimEnd('\\') : ""), 15, Cor.Text, true));
-            disk.Children.Add(dh);
-            if (sys != null)
-            {
-                double free = sys.TotalFreeSpace / (double)sys.TotalSize;
-                var big = Text(Math.Round(free * 100) + "% livre", 22, Cor.Text, true); big.Margin = new Thickness(0, 10, 0, 2);
-                disk.Children.Add(big);
-                disk.Children.Add(Text(Util.Fmt(sys.TotalFreeSpace) + " de " + Util.Fmt(sys.TotalSize), 12.5, Cor.Sub));
-                var pr = Progress(1 - free, free < 0.15 ? Grad("#DB2777", "#F87171") : Grad("#2563EB", "#60A5FA")); pr.Margin = new Thickness(0, 10, 0, 0);
-                disk.Children.Add(pr);
-            }
-            Put(row, Tile(B(Cor.Card), "Limpeza", disk, 160), 2);
-            Add(row);
-
-            // Linha 2: perfis
-            Section("Perfis de otimização");
-            var row2 = Cols(3);
-            string[] icons = { "\uE83D", "\uEC4A", "\uE945" };
-            Brush[] bars = { Grad(theme.A, theme.B2), Grad("#DB2777", "#F472B6"), Grad("#2563EB", "#60A5FA") };
-            for (int i = 0; i < 3; i++)
-            {
-                string nivel = Niveis[i];
-                int ok = okc[i], total = tot[i];
-                var sp = new StackPanel();
-                var h = new DockPanel();
-                var ic = IconSquare(icons[i], ringColors[i], 38); DockPanel.SetDock(ic, Dock.Left); ic.Margin = new Thickness(0, 0, 12, 0); h.Children.Add(ic);
-                var tt = Text("Perfil " + nivel, 15, Cor.Text, true); tt.VerticalAlignment = VerticalAlignment.Center; h.Children.Add(tt);
-                sp.Children.Add(h);
-                var d = Text(DescNivel(nivel), 11.5, Cor.Sub); d.Margin = new Thickness(0, 8, 0, 10); d.Height = 44;
-                sp.Children.Add(d);
-                var pr = new DockPanel();
-                var n = Text(ok + "/" + total, 11.5, Cor.Sub); n.Margin = new Thickness(12, -5, 0, 0); DockPanel.SetDock(n, Dock.Right); pr.Children.Add(n);
-                pr.Children.Add(Progress(total == 0 ? 0 : ok / (double)total, bars[i]));
-                sp.Children.Add(pr);
-                var tile = Tile(B(Cor.Card), null, sp);
-                tile.Cursor = Cursors.Hand;
-                tile.MouseLeftButtonUp += (s2, e2) => { ilTab = nivel; Go("InputLag"); };
-                Put(row2, tile, i);
-            }
-            Add(row2);
-
-            // Linha 3: monitores e inicialização
-            Section("Para ficar de olho");
-            var row3 = Cols(2);
-            var mons = Native.ListMonitors();
-            bool low = mons.Any(m => m.Hz < m.MaxHz);
-            var mp = new DockPanel();
-            var mic = IconSquare("\uE7F4", low ? Cor.Yellow : Cor.Green, 44); mic.Margin = new Thickness(0, 0, 16, 0); DockPanel.SetDock(mic, Dock.Left); mp.Children.Add(mic);
-            var ms = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            ms.Children.Add(Text("Monitores", 15, Cor.Text, true));
-            ms.Children.Add(Text(string.Join("   •   ", mons.Select(m => m.Hz + " Hz de " + m.MaxHz)) + (low ? "   •   dá para subir" : "   •   tudo no máximo"), 12.5, low ? Cor.Yellow : Cor.Sub));
-            mp.Children.Add(ms);
-            Put(row3, Tile(B(Cor.Card), "Tela", mp), 0);
-
-            int on = items.Count(it => it.Enabled);
-            var ip = new DockPanel();
-            var iic = IconSquare("\uE7E8", on > 10 ? Cor.Yellow : Cor.Green, 44); iic.Margin = new Thickness(0, 0, 16, 0); DockPanel.SetDock(iic, Dock.Left); ip.Children.Add(iic);
-            var isp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            isp.Children.Add(Text("Inicialização", 15, Cor.Text, true));
-            isp.Children.Add(Text(on + " de " + items.Count + " programas abrem com o Windows" + (on > 10 ? "   •   vale revisar" : ""), 12.5, on > 10 ? Cor.Yellow : Cor.Sub));
-            ip.Children.Add(isp);
-            Put(row3, Tile(B(Cor.Card), "Inicializacao", ip), 1);
-            Add(row3);
-        }
-
         static readonly string[] Niveis = Tweaks.Niveis;
         string ilTab = "Seguro";
 
@@ -903,7 +762,7 @@ namespace OtimizadorJogos
             var allIl = Tweaks.All.Where(x => x.Page == "InputLag").ToList();
             await Task.Run(() => st = States(allIl));
             if (ver != version) return;
-            content.Children.Clear();
+            ClearContent();
 
             Add(ProfileTabs(tab, st));
 
@@ -1025,7 +884,7 @@ namespace OtimizadorJogos
             Dictionary<string, bool[]> st = null;
             await Task.Run(() => st = States(all));
             if (ver != version) return;
-            content.Children.Clear();
+            ClearContent();
 
             var pend = all.Where(x => x.Rec == Recs.Sim && st[x.Id][0] && !st[x.Id][1]).ToList();
             var applied = all.Where(x => st[x.Id][1]).ToList();
@@ -1314,7 +1173,7 @@ namespace OtimizadorJogos
                 level = ServiceLevels.Current();
             });
             if (ver != version) return;
-            content.Children.Clear();
+            ClearContent();
 
             // ---------------- Serviços do Windows
             var head = new DockPanel { Margin = new Thickness(2, 6, 0, 12) };
@@ -1458,7 +1317,7 @@ namespace OtimizadorJogos
                 Loading("Calculando o tamanho de cada item...");
                 await Task.Run(() => { foreach (var t in pending) t.Size = Cleaner.SizeOf(t); });
                 if (v != version) return;
-                content.Children.Clear();
+                ClearContent();
             }
 
             long total = Cleaner.Targets.Where(t => t.Sel).Sum(t => Math.Max(0, t.Size));
@@ -1503,62 +1362,6 @@ namespace OtimizadorJogos
             Window.Cursor = null;
             Status("Limpeza concluída: " + Util.Fmt(freed) + " liberados (arquivos em uso foram pulados).");
             if (current == "Limpeza") Refresh();
-        }
-
-        async void BuildHardware()
-        {
-            int v = version;
-            Loading("Lendo o hardware...");
-            List<ManagementObject> cpu = null, gpu = null, ram = null;
-            await Task.Run(() =>
-            {
-                cpu = Util.Wmi("SELECT Name, NumberOfCores, NumberOfLogicalProcessors FROM Win32_Processor");
-                gpu = Util.Wmi("SELECT Name, DriverVersion, DriverDate FROM Win32_VideoController");
-                ram = Util.Wmi("SELECT Capacity, Speed, ConfiguredClockSpeed FROM Win32_PhysicalMemory");
-            });
-            if (v != version) return;
-            content.Children.Clear();
-
-            Section("Processador");
-            foreach (var c in cpu.Take(1))
-                Add(Card(Util.S(c, "Name"), Util.L(c, "NumberOfCores") + " núcleos  •  " + Util.L(c, "NumberOfLogicalProcessors") + " threads", Cor.Green, null, null));
-
-            Section("Placa de vídeo");
-            foreach (var g in gpu)
-            {
-                string name = Util.S(g, "Name"), ver = Util.S(g, "DriverVersion");
-                DateTime? date = null;
-                try { string ds = Util.S(g, "DriverDate"); if (ds.Length > 0) date = ManagementDateTimeConverter.ToDateTime(ds); } catch { }
-                int age = date.HasValue ? (int)(DateTime.Now - date.Value).TotalDays : 0;
-                bool nvidia = name.ToUpperInvariant().Contains("NVIDIA");
-                if (nvidia)
-                {
-                    string d = ver.Replace(".", "");
-                    if (d.Length >= 5) { string n = d.Substring(d.Length - 5); ver = n.Substring(0, 3) + "." + n.Substring(3); }
-                }
-                string txt = "Driver " + ver + (date.HasValue ? "  •  de " + date.Value.ToString("dd/MM/yyyy") + " (" + age + " dias)" : "") + (age > 120 ? "  •  vale atualizar" : "");
-                Add(Card(name, null, age > 120 ? Cor.Yellow : Cor.Green, txt, nvidia ? Btn("Baixar driver", () => Util.Open("https://www.nvidia.com/pt-br/drivers/"), true) : null));
-            }
-
-            Section("Memória RAM");
-            if (ram.Count > 0)
-            {
-                long tot = ram.Sum(r => Util.L(r, "Capacity"));
-                long cfgSpeed = Util.L(ram[0], "ConfiguredClockSpeed"), nom = Util.L(ram[0], "Speed");
-                string color = Cor.Green;
-                string txt = ram.Count + " módulo(s)  •  rodando a " + cfgSpeed + " MT/s (nominal " + nom + " MT/s)";
-                if (ram.Count < 2) { color = Cor.Yellow; txt += "  •  um módulo só costuma ser single channel; dois iguais rendem mais em jogos"; }
-                if (cfgSpeed > 0 && nom > 0 && cfgSpeed < nom) { color = Cor.Yellow; txt += "  •  abaixo da velocidade nominal (veja XMP/EXPO na BIOS, se o notebook permitir)"; }
-                Add(Card(Util.Fmt(tot) + " instalados", null, color, txt, null));
-            }
-
-            Section("Discos");
-            foreach (var d in System.IO.DriveInfo.GetDrives().Where(x => x.DriveType == System.IO.DriveType.Fixed && x.IsReady))
-            {
-                int pct = (int)Math.Round(d.TotalFreeSpace * 100.0 / d.TotalSize);
-                string color = pct < 10 ? Cor.Red : pct < 20 ? Cor.Yellow : Cor.Green;
-                Add(Card("Disco " + d.Name.TrimEnd('\\') + "  " + d.VolumeLabel, null, color, Util.Fmt(d.TotalFreeSpace) + " livres de " + Util.Fmt(d.TotalSize) + " (" + pct + "%)", null));
-            }
         }
 
         async void CreateRestorePoint()
