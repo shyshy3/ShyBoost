@@ -1,0 +1,37 @@
+name: Montar Shy Boost
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Definir a versão
+        shell: pwsh
+        run: |
+          $v = "1.0.${{ github.run_number }}"
+          $f = "src/Sistema.cs"
+          (Get-Content $f -Raw -Encoding utf8) -replace 'public const string Versao = "[^"]*";', "public const string Versao = `"$v`";" | Set-Content $f -Encoding utf8BOM -NoNewline
+          $a = "src/AssemblyInfo.cs"
+          (Get-Content $a -Raw -Encoding utf8) -replace '"1\.0\.0\.0"', "`"$v.0`"" | Set-Content $a -Encoding utf8BOM -NoNewline
+          "VERSION=$v" >> $env:GITHUB_ENV
+
+      - name: Compilar
+        shell: cmd
+        run: call build.cmd ShyBoost.exe
+
+      - name: Publicar a versão
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Shy Boost ${{ env.VERSION }}
+          body: ${{ github.event.head_commit.message }}
+          files: ShyBoost.exe
