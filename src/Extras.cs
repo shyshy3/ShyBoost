@@ -84,12 +84,13 @@ namespace OtimizadorJogos
                 Settings.Load();
                 if (!Settings.MedirFps) return;
                 Finish();
-                if (!Extract()) return;
+                if (!Extract()) { Log.Write("[FPS] o medidor não veio nesta versão do app."); return; }
                 string csv = IOPath.Combine(Dir, "captura_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".csv");
                 var psi = new ProcessStartInfo(Pm, "--process_id " + gp.Id + " --output_file \"" + csv + "\" --terminate_on_proc_exit --no_console_stats --stop_existing_session --session_name ShyBoostFPS --v1_metrics")
                 { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden };
                 var p = Process.Start(psi);
                 string perfil = GameProfiles.ForProc(gp.ProcessName) ?? "";
+                Log.Write("[FPS] medindo o " + nome + "...");
                 File.WriteAllText(Pending, csv + "|" + nome + "|" + gp.ProcessName + "|" + DateTime.Now.ToString("o", CultureInfo.InvariantCulture) + "|" + perfil + "|" + p.Id);
             }
             catch (Exception ex) { Log.Write("[FPS] não consegui iniciar a medição: " + ex.Message); }
@@ -119,6 +120,7 @@ namespace OtimizadorJogos
                     if (alt != null) csv = alt;
                 }
                 var r = File.Exists(csv) ? Parse(csv) : null;
+                if (r == null) Log.Write("[FPS] " + f[1] + ": " + (File.Exists(csv) ? "partida curta demais ou sem quadros registrados." : "o medidor não gerou dados."));
                 if (r != null)
                 {
                     r.Jogo = f[1]; r.Proc = f[2]; r.Perfil = f.Length > 4 ? f[4] : "";

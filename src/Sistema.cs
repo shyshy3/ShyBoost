@@ -922,7 +922,9 @@ namespace OtimizadorJogos
             {
                 if (!created) return;
                 FpsRec.Finish();                 // medição que ficou pela metade (PC desligado no meio do jogo)
-                string active = File.Exists(StateFile) ? "Jogo da sessão anterior" : null;
+                Log.Write("[Modo Jogo] rodando em segundo plano (versão " + AppInfo.Versao + ").");
+                string active = null;
+                bool stale = File.Exists(StateFile);   // a energia ficou trocada da sessão anterior
                 int activePid = -1;
                 DateTime cfgTime = DateTime.MinValue;
                 GameModeConfig cfg = null;
@@ -942,7 +944,7 @@ namespace OtimizadorJogos
                         }
                         if (!cfg.Ativo)
                         {
-                            if (active != null) StopMode(active);
+                            if (active != null || stale) StopMode(active ?? "Jogo da sessão anterior");
                             return;
                         }
 
@@ -956,9 +958,9 @@ namespace OtimizadorJogos
                             }
                         }
 
-                        if (game != null && active == null) { StartMode(game, gp, cfg); active = game.Nome; activePid = gp.Id; }
-                        else if (game != null && activePid != gp.Id) { active = game.Nome; activePid = gp.Id; Power.SetOverlay(Power.Best); TryHigh(gp); }
-                        else if (game == null && active != null) { StopMode(active); active = null; activePid = -1; }
+                        if (game != null && active == null) { StartMode(game, gp, cfg); active = game.Nome; activePid = gp.Id; stale = false; }
+                        else if (game != null && activePid != gp.Id) { active = game.Nome; activePid = gp.Id; Power.SetOverlay(Power.Best); TryHigh(gp); FpsRec.Start(gp, game.Nome); }
+                        else if (game == null && (active != null || stale)) { StopMode(active ?? "Jogo da sessão anterior"); active = null; activePid = -1; stale = false; }
 
                         foreach (var p in procs) p.Dispose();
                     }
