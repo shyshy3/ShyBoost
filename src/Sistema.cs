@@ -87,18 +87,38 @@ namespace OtimizadorJogos
 
         public static void Install(UpdateInfo i) { Apply(Download(i, p => { })); }
 
-        // Troca o .exe depois que o app fechar e abre a versão nova
+        // Abre a versão nova pedindo para ela se copiar por cima desta depois que este app fechar
         public static void Apply(string tmp)
         {
             string exe = Process.GetCurrentProcess().MainModule.FileName;
-            string cmd = IOPath.Combine(IOPath.GetTempPath(), AppInfo.Id + "_atualizar.cmd");
-            File.WriteAllText(cmd,
-                "@echo off\r\n" +
-                "ping 127.0.0.1 -n 3 >nul\r\n" +
-                "move /y \"" + tmp + "\" \"" + exe + "\" >nul\r\n" +
-                "start \"\" \"" + exe + "\"\r\n" +
-                "del \"%~f0\"\r\n", Encoding.Default);
-            Process.Start(new ProcessStartInfo("cmd.exe", "/c \"" + cmd + "\"") { UseShellExecute = false, CreateNoWindow = true });
+            int pid = Process.GetCurrentProcess().Id;
+            Process.Start(new ProcessStartInfo(tmp, "--aplicar-atualizacao " + pid + " \"" + exe + "\"") { UseShellExecute = true });
+        }
+
+        // Roda dentro da versão nova (baixada na pasta temporária): espera o app antigo fechar, se copia e abre
+        public static void Finish(int pid, string target)
+        {
+            try { Process.GetProcessById(pid).WaitForExit(30000); } catch { }
+            string me = Process.GetCurrentProcess().MainModule.FileName;
+            Exception last = null;
+            for (int i = 0; i < 30; i++)
+            {
+                try { File.Copy(me, target, true); last = null; break; }
+                catch (Exception ex) { last = ex; Thread.Sleep(500); }
+            }
+            if (last != null) { Log.Write("Atualização: não consegui substituir o arquivo: " + last.Message); target = me; }
+            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+        }
+
+        // Apaga a cópia temporária que sobra depois de atualizar
+        public static void CleanTemp()
+        {
+            try
+            {
+                string tmp = IOPath.Combine(IOPath.GetTempPath(), AppInfo.Id + "_novo.exe");
+                if (File.Exists(tmp) && !string.Equals(tmp, Process.GetCurrentProcess().MainModule.FileName, StringComparison.OrdinalIgnoreCase)) File.Delete(tmp);
+            }
+            catch { }
         }
     }
 

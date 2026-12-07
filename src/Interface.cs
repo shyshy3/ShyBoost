@@ -25,6 +25,12 @@ namespace OtimizadorJogos
         [STAThread]
         public static void Main(string[] args)
         {
+            if (args.Length >= 3 && args[0] == "--aplicar-atualizacao")
+            {
+                int pid; int.TryParse(args[1], out pid);
+                Updater.Finish(pid, args[2]);
+                return;
+            }
             if (args.Any(a => a.Equals("--modojogo", StringComparison.OrdinalIgnoreCase)))
             {
                 GameMode.RunWatcher();
@@ -164,7 +170,7 @@ namespace OtimizadorJogos
                 StartLive();
                 navs["Visao"].IsChecked = true;
                 if (Settings.VerificarAtualizacao) CheckUpdate(true);
-                Task.Run(() => GameMode.RefreshWatcherIfOld());
+                Task.Run(() => { Updater.CleanTemp(); GameMode.RefreshWatcherIfOld(); });
             };
         }
 
