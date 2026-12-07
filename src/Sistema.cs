@@ -47,18 +47,52 @@ namespace OtimizadorJogos
             return Version.TryParse(AppInfo.Versao, out v) ? v : new Version(0, 0);
         }
 
-        // Última versão publicada (null se não deu para consultar)
+        // Última versão publicada (null se não deu para consultar).
+        // Usa a página de Releases (e não a API do GitHub, que tem limite de consultas por hora).
         public static UpdateInfo Latest()
         {
-            string j;
-            using (var wc = Client()) j = wc.DownloadString("https://api.github.com/repos/" + AppInfo.Repo + "/releases/latest");
-            string tag = Regex.Match(j, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"").Groups[1].Value;
-            string url = Regex.Match(j, "\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.exe)\"").Groups[1].Value;
-            string body = Regex.Match(j, "\"body\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").Groups[1].Value;
-            body = body.Replace("\\r\\n", "\n").Replace("\\n", "\n").Replace("\\\"", "\"");
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            string tag = null;
+            var req = (HttpWebRequest)WebRequest.Create("https://github.com/" + AppInfo.Repo + "/releases/latest");
+            req.AllowAutoRedirect = false;
+            req.UserAgent = AppInfo.Id;
+            req.Timeout = 15000;
+            using (var resp = (HttpWebResponse)req.GetResponse())
+            {
+                string loc = resp.Headers["Location"] ?? "";
+                int k = loc.IndexOf("/tag/", StringComparison.OrdinalIgnoreCase);
+                if (k >= 0) tag = Uri.UnescapeDataString(loc.Substring(k + 5).Trim('/'));
+            }
             Version v;
-            if (!Version.TryParse(tag.TrimStart('v', 'V'), out v)) return null;
-            return new UpdateInfo { Tag = tag, Url = url, Ver = v, Notas = body };
+            if (string.IsNullOrEmpty(tag) || !Version.TryParse(tag.TrimStart('v', 'V'), out v)) return null;
+            return new UpdateInfo
+            {
+                Tag = tag, Ver = v,
+                Url = "https://github.com/" + AppInfo.Repo + "/releases/download/" + tag + "/ShyBoost.exe",
+                Notas = NotesFor(tag)
+            };
+        }
+
+        // Texto da versão, lido do feed de Releases (se falhar, fica sem texto)
+        static string NotesFor(string tag)
+        {
+            try
+            {
+                string xml;
+                using (var wc = Client()) xml = wc.DownloadString("https://github.com/" + AppInfo.Repo + "/releases.atom");
+                int e = xml.IndexOf("/releases/tag/" + tag, StringComparison.OrdinalIgnoreCase);
+                if (e < 0) e = xml.IndexOf("<entry>", StringComparison.Ordinal);
+                int c = xml.IndexOf("<content", e, StringComparison.Ordinal);
+                if (c < 0) return "";
+                c = xml.IndexOf('>', c) + 1;
+                int end = xml.IndexOf("</content>", c, StringComparison.Ordinal);
+                string html = WebUtility.HtmlDecode(xml.Substring(c, end - c));
+                html = Regex.Replace(html, @"<li>", "\n- ", RegexOptions.IgnoreCase);
+                html = Regex.Replace(html, @"</p>|<br\s*/?>|</li>|</ul>", "\n", RegexOptions.IgnoreCase);
+                html = Regex.Replace(html, "<[^>]+>", "");
+                return WebUtility.HtmlDecode(html).Trim();
+            }
+            catch { return ""; }
         }
 
         public static bool IsNewer(UpdateInfo i) { return i != null && !string.IsNullOrEmpty(i.Url) && i.Ver > Current(); }
