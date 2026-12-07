@@ -125,6 +125,48 @@ namespace OtimizadorJogos
             return null;
         }
 
+        // NVIDIA app (ou o antigo GeForce Experience), se estiver instalado
+        public static string NvidiaApp()
+        {
+            string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            foreach (var p in new[]
+            {
+                System.IO.Path.Combine(pf, @"NVIDIA Corporation\NVIDIA app\CEF\NVIDIA app.exe"),
+                System.IO.Path.Combine(pf, @"NVIDIA Corporation\NVIDIA App\CEF\NVIDIA App.exe"),
+                System.IO.Path.Combine(pf, @"NVIDIA Corporation\NVIDIA GeForce Experience\NVIDIA GeForce Experience.exe"),
+                System.IO.Path.Combine(pf86, @"NVIDIA Corporation\NVIDIA GeForce Experience\NVIDIA GeForce Experience.exe")
+            })
+                if (System.IO.File.Exists(p)) return p;
+            // procura pelo registro (instalado em outra pasta)
+            foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" })
+            {
+                try
+                {
+                    using (var u = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(path))
+                    {
+                        if (u == null) continue;
+                        foreach (var sub in u.GetSubKeyNames())
+                            using (var k = u.OpenSubKey(sub))
+                            {
+                                var name = k == null ? null : k.GetValue("DisplayName") as string;
+                                if (name == null || !(name.StartsWith("NVIDIA app", StringComparison.OrdinalIgnoreCase) || name.StartsWith("NVIDIA GeForce Experience", StringComparison.OrdinalIgnoreCase))) continue;
+                                var icon = (k.GetValue("DisplayIcon") as string ?? "").Split(',')[0].Trim('"');
+                                if (icon.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(icon)) return icon;
+                                var loc = k.GetValue("InstallLocation") as string;
+                                if (!string.IsNullOrEmpty(loc))
+                                {
+                                    var exe = System.IO.Directory.GetFiles(loc, "NVIDIA app.exe", System.IO.SearchOption.AllDirectories).FirstOrDefault();
+                                    if (exe != null) return exe;
+                                }
+                            }
+                    }
+                }
+                catch { }
+            }
+            return null;
+        }
+
         public static string Link(string vendor)
         {
             switch (vendor)
@@ -195,7 +237,11 @@ namespace OtimizadorJogos
             var links = new WrapPanel();
             Action<string, string> link = (txt, url) => { var b = Btn(txt, () => Util.Open(url), true); b.Margin = new Thickness(0, 0, 8, 8); links.Children.Add(b); };
             foreach (var v in gpus.Select(Drivers.Vendor).Where(x => x != null).Distinct())
-                link(v == "nvidia" ? "Driver NVIDIA" : v == "amd" ? "Driver AMD" : "Driver Intel", Drivers.Link(v));
+            {
+                string nv = v == "nvidia" ? Drivers.NvidiaApp() : null;
+                if (nv != null) { var b = Btn("NVIDIA app", () => { try { System.Diagnostics.Process.Start(nv); } catch { } }, true); b.Margin = new Thickness(0, 0, 8, 8); links.Children.Add(b); }
+                else link(v == "nvidia" ? "Driver NVIDIA" : v == "amd" ? "Driver AMD" : "Driver Intel", Drivers.Link(v));
+            }
             bool intelCpu = (Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "").IndexOf("Intel", StringComparison.OrdinalIgnoreCase) >= 0;
             if (intelCpu && !gpus.Any(g => Drivers.Vendor(g) == "intel")) link("Chipset e Wi-Fi Intel", Drivers.Link("intel"));
             if (!intelCpu) link("Chipset AMD", Drivers.Link("amd"));
@@ -274,7 +320,25 @@ namespace OtimizadorJogos
             t.Children.Add(bd);
             Grid.SetColumn(t, 2); row.Children.Add(t);
             string url = Drivers.Link(vendor);
-            if (url != null)
+            string nvApp = vendor == "nvidia" ? Drivers.NvidiaApp() : null;
+            if (vendor == "nvidia")
+            {
+                var bp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                Button b;
+                if (nvApp != null)
+                {
+                    string label = nvApp.IndexOf("GeForce Experience", StringComparison.OrdinalIgnoreCase) >= 0 ? "Abrir GeForce Experience" : "Abrir NVIDIA app";
+                    b = Btn(label, () => { try { System.Diagnostics.Process.Start(nvApp); Status("Abrindo o NVIDIA app: vá em Drivers e clique em Verificar atualizações."); } catch (Exception ex) { Status("Não consegui abrir: " + ex.Message, true); } }, !old);
+                }
+                else b = Btn("Instalar NVIDIA app", () => Util.Open("https://www.nvidia.com/pt-br/software/nvidia-app/"), !old);
+                bp.Children.Add(b);
+                var sl = Text(nvApp != null ? "ou baixar no site" : "ou baixar o driver no site", 10.5, Cor.Accent);
+                sl.HorizontalAlignment = HorizontalAlignment.Center; sl.Margin = new Thickness(0, 6, 0, 0); sl.Cursor = Cursors.Hand;
+                sl.MouseLeftButtonUp += (s, e) => Util.Open(url);
+                bp.Children.Add(sl);
+                Grid.SetColumn(bp, 4); row.Children.Add(bp);
+            }
+            else if (url != null)
             {
                 var b = Btn(old ? "Baixar driver novo" : "Ver site", () => Util.Open(url), !old);
                 b.VerticalAlignment = VerticalAlignment.Center;
