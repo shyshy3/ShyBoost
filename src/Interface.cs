@@ -33,12 +33,12 @@ namespace OtimizadorJogos
             }
             if (args.Any(a => a.Equals("--limpeza", StringComparison.OrdinalIgnoreCase)))
             {
-                if (Licenca.Check(false) == Licenca.Result.Ok) ScheduledClean.Run();
+                ScheduledClean.Run();
                 return;
             }
             if (args.Any(a => a.Equals("--modojogo", StringComparison.OrdinalIgnoreCase)))
             {
-                if (Licenca.Check(false) == Licenca.Result.Ok) GameMode.RunWatcher();
+                GameMode.RunWatcher();
                 return;
             }
             var app = new Application();
@@ -47,12 +47,6 @@ namespace OtimizadorJogos
                 MessageBox.Show("Algo deu errado:\n\n" + e.Exception.Message, AppInfo.Nome, MessageBoxButton.OK, MessageBoxImage.Error);
                 e.Handled = true;
             };
-            // ativação por chave (só pede se o Shy ligou a ativação)
-            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            if (args.Any(a => a.Equals("--gerador", StringComparison.OrdinalIgnoreCase))) { LicUi.Generator(null); return; }
-            var lic = Licenca.Check(true);
-            if (lic != Licenca.Result.Ok && !LicUi.Activate(lic)) return;
-            app.ShutdownMode = ShutdownMode.OnMainWindowClose;
             var ui = new Ui();
             app.Run(ui.Window);
         }
@@ -128,10 +122,6 @@ namespace OtimizadorJogos
         {
             Settings.Load();
             Window = (Window)XamlReader.Parse(Xaml.Main);
-            Window.PreviewKeyDown += (s, e) =>
-            {
-                if (e.Key == Key.G && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { LicUi.Generator(Window); e.Handled = true; }
-            };
             Window.Title = AppInfo.Nome;
             ((TextBlock)Window.FindName("Credit")).Text = AppInfo.Nome + " " + AppInfo.Versao + "  •  feito por " + AppInfo.Autor;
             InitOverlay();
@@ -1079,16 +1069,6 @@ namespace OtimizadorJogos
             if (update != null) ShowUpdateDialog(update);
         }
 
-        FrameworkElement LicButtons()
-        {
-            var sp = new StackPanel { Orientation = Orientation.Horizontal };
-            sp.Children.Add(Btn("Copiar código", () => { try { Clipboard.SetText(Licenca.PcCode()); Status("Código do PC copiado."); } catch { } }, true));
-            var act = Btn(Licenca.Installed() == null ? "Ativar chave" : "Trocar chave", () => { if (LicUi.Activate(Licenca.Result.PrecisaChave)) Status("Chave ativada."); Refresh(); });
-            act.Margin = new Thickness(8, 0, 0, 0);
-            sp.Children.Add(act);
-            return sp;
-        }
-
         void BuildAparencia()
         {
             Section("Temas");
@@ -1137,8 +1117,6 @@ namespace OtimizadorJogos
             Section("Sobre");
             Add(Card(AppInfo.Nome + " " + AppInfo.Versao, "Criado por " + AppInfo.Autor + ". Otimizador de jogos para Windows: mostra o estado do PC e só muda o que você escolher.",
                      Cor.Accent, "Configurações e histórico ficam em " + Log.Dir, Btn("Verificar atualização", () => CheckUpdate(false), true)));
-            Add(Card("Licença", Licenca.Describe() + "  •  código deste PC: " + Licenca.PcCode(), Cor.Accent, null,
-                     LicButtons()));
             Add(Card("Versões no GitHub", "github.com/" + AppInfo.Versoes + "  •  cada atualização fica registrada lá, com o que mudou.", Cor.Gray, null,
                      Btn("Abrir", () => Util.Open("https://github.com/" + AppInfo.Versoes + "/releases"), true)));
         }
