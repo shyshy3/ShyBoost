@@ -1079,6 +1079,16 @@ namespace OtimizadorJogos
             if (update != null) ShowUpdateDialog(update);
         }
 
+        FrameworkElement LicButtons()
+        {
+            var sp = new StackPanel { Orientation = Orientation.Horizontal };
+            sp.Children.Add(Btn("Copiar código", () => { try { Clipboard.SetText(Licenca.PcCode()); Status("Código do PC copiado."); } catch { } }, true));
+            var act = Btn(Licenca.Installed() == null ? "Ativar chave" : "Trocar chave", () => { if (LicUi.Activate(Licenca.Result.PrecisaChave)) Status("Chave ativada."); Refresh(); });
+            act.Margin = new Thickness(8, 0, 0, 0);
+            sp.Children.Add(act);
+            return sp;
+        }
+
         void BuildAparencia()
         {
             Section("Temas");
@@ -1128,7 +1138,7 @@ namespace OtimizadorJogos
             Add(Card(AppInfo.Nome + " " + AppInfo.Versao, "Criado por " + AppInfo.Autor + ". Otimizador de jogos para Windows: mostra o estado do PC e só muda o que você escolher.",
                      Cor.Accent, "Configurações e histórico ficam em " + Log.Dir, Btn("Verificar atualização", () => CheckUpdate(false), true)));
             Add(Card("Licença", Licenca.Describe() + "  •  código deste PC: " + Licenca.PcCode(), Cor.Accent, null,
-                     Btn("Copiar código", () => { try { Clipboard.SetText(Licenca.PcCode()); Status("Código do PC copiado."); } catch { } }, true)));
+                     LicButtons()));
             Add(Card("Versões no GitHub", "github.com/" + AppInfo.Versoes + "  •  cada atualização fica registrada lá, com o que mudou.", Cor.Gray, null,
                      Btn("Abrir", () => Util.Open("https://github.com/" + AppInfo.Versoes + "/releases"), true)));
         }
