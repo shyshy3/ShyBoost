@@ -25,7 +25,8 @@ namespace OtimizadorJogos
         public const string Autor = "Shy";
         public const string Versao = "1.0";
         public const string Id = "ShyBoost";            // pasta de dados, tarefa e processo do Modo Jogo
-        public const string Repo = "shyshy3/shyboost";  // de onde vêm as atualizações
+        public const string Repo = "shyshy3/ShyBoost";          // código (vai ficar privado)
+        public const string Versoes = "shyshy3/ShyBoost-versoes"; // de onde vêm as atualizações e o arquivo de ativação
     }
 
     // ------------------------------------------------------------------ Atualização pelo GitHub
@@ -51,9 +52,16 @@ namespace OtimizadorJogos
         // Usa a página de Releases (e não a API do GitHub, que tem limite de consultas por hora).
         public static UpdateInfo Latest()
         {
+            UpdateInfo i = null;
+            try { i = LatestFrom(AppInfo.Versoes); } catch { }
+            return i ?? LatestFrom(AppInfo.Repo);       // enquanto o repositório das versões estiver vazio
+        }
+
+        static UpdateInfo LatestFrom(string repo)
+        {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             string tag = null;
-            var req = (HttpWebRequest)WebRequest.Create("https://github.com/" + AppInfo.Repo + "/releases/latest");
+            var req = (HttpWebRequest)WebRequest.Create("https://github.com/" + repo + "/releases/latest");
             req.AllowAutoRedirect = false;
             req.UserAgent = AppInfo.Id;
             req.Timeout = 15000;
@@ -68,18 +76,18 @@ namespace OtimizadorJogos
             return new UpdateInfo
             {
                 Tag = tag, Ver = v,
-                Url = "https://github.com/" + AppInfo.Repo + "/releases/download/" + tag + "/ShyBoost.exe",
-                Notas = NotesFor(tag)
+                Url = "https://github.com/" + repo + "/releases/download/" + tag + "/ShyBoost.exe",
+                Notas = NotesFor(repo, tag)
             };
         }
 
         // Texto da versão, lido do feed de Releases (se falhar, fica sem texto)
-        static string NotesFor(string tag)
+        static string NotesFor(string repo, string tag)
         {
             try
             {
                 string xml;
-                using (var wc = Client()) xml = wc.DownloadString("https://github.com/" + AppInfo.Repo + "/releases.atom");
+                using (var wc = Client()) xml = wc.DownloadString("https://github.com/" + repo + "/releases.atom");
                 int e = xml.IndexOf("/releases/tag/" + tag, StringComparison.OrdinalIgnoreCase);
                 if (e < 0) e = xml.IndexOf("<entry>", StringComparison.Ordinal);
                 int c = xml.IndexOf("<content", e, StringComparison.Ordinal);

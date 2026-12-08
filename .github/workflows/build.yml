@@ -11,6 +11,8 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      TEM_TOKEN: ${{ secrets.VERSOES_TOKEN != '' && 'sim' || 'nao' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,6 +43,17 @@ jobs:
       - name: Publicar a versão
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VERSION }}
+          name: Shy Boost ${{ env.VERSION }}
+          body: ${{ github.event.head_commit.message }}
+          files: ShyBoost.exe
+
+      - name: Publicar no repositório das versões
+        if: ${{ env.TEM_TOKEN == 'sim' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: shyshy3/ShyBoost-versoes
+          token: ${{ secrets.VERSOES_TOKEN }}
           tag_name: v${{ env.VERSION }}
           name: Shy Boost ${{ env.VERSION }}
           body: ${{ github.event.head_commit.message }}
