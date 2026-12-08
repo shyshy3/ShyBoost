@@ -25,8 +25,7 @@ namespace OtimizadorJogos
         public const string Autor = "Shy";
         public const string Versao = "1.0";
         public const string Id = "ShyBoost";            // pasta de dados, tarefa e processo do Modo Jogo
-        public const string Repo = "shyshy3/ShyBoost";          // código (vai ficar privado)
-        public const string Versoes = "shyshy3/ShyBoost-versoes"; // de onde vêm as atualizações e o arquivo de ativação
+        public const string Repo = "shyshy3/ShyBoost";  // de onde vêm as atualizações
     }
 
     // ------------------------------------------------------------------ Atualização pelo GitHub
@@ -52,9 +51,7 @@ namespace OtimizadorJogos
         // Usa a página de Releases (e não a API do GitHub, que tem limite de consultas por hora).
         public static UpdateInfo Latest()
         {
-            UpdateInfo i = null;
-            try { i = LatestFrom(AppInfo.Versoes); } catch { }
-            return i ?? LatestFrom(AppInfo.Repo);       // enquanto o repositório das versões estiver vazio
+            return LatestFrom(AppInfo.Repo);
         }
 
         static UpdateInfo LatestFrom(string repo)

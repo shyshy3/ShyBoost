@@ -45,13 +45,3 @@ jobs:
           name: Shy Boost ${{ env.VERSION }}
           body: ${{ github.event.head_commit.message }}
           files: ShyBoost.exe
-
-      - name: Publicar no repositório das versões
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: shyshy3/ShyBoost-versoes
-          token: ${{ secrets.VERSOES_TOKEN }}
-          tag_name: v${{ env.VERSION }}
-          name: Shy Boost ${{ env.VERSION }}
-          body: ${{ github.event.head_commit.message }}
-          files: ShyBoost.exe

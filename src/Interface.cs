@@ -1117,8 +1117,8 @@ namespace OtimizadorJogos
             Section("Sobre");
             Add(Card(AppInfo.Nome + " " + AppInfo.Versao, "Criado por " + AppInfo.Autor + ". Otimizador de jogos para Windows: mostra o estado do PC e só muda o que você escolher.",
                      Cor.Accent, "Configurações e histórico ficam em " + Log.Dir, Btn("Verificar atualização", () => CheckUpdate(false), true)));
-            Add(Card("Versões no GitHub", "github.com/" + AppInfo.Versoes + "  •  cada atualização fica registrada lá, com o que mudou.", Cor.Gray, null,
-                     Btn("Abrir", () => Util.Open("https://github.com/" + AppInfo.Versoes + "/releases"), true)));
+            Add(Card("Código e versões no GitHub", "github.com/" + AppInfo.Repo + "  •  cada atualização fica registrada lá, com o que mudou.", Cor.Gray, null,
+                     Btn("Abrir", () => Util.Open("https://github.com/" + AppInfo.Repo + "/releases"), true)));
         }
 
         void BuildTela()
