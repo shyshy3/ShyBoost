@@ -19,7 +19,7 @@ namespace OtimizadorJogos
     // ------------------------------------------------------------------ preferências do app
     public static class Settings
     {
-        public static bool Animacoes = true, VerificarAtualizacao = true, MedirFps = true;
+        public static bool Animacoes = true, VerificarAtualizacao = true, MedirFps = true, TutorialVisto = false;
         public static string LimpezaFreq = "off", LimpezaItens = "tempu,tempw", LimpezaUltima = "";
         static string FilePath { get { return System.IO.Path.Combine(Log.Dir, "config.txt"); } }
 
@@ -35,6 +35,7 @@ namespace OtimizadorJogos
                     if (k == "Animacoes") Animacoes = v == "1";
                     if (k == "VerificarAtualizacao") VerificarAtualizacao = v == "1";
                     if (k == "MedirFps") MedirFps = v == "1";
+                    if (k == "TutorialVisto") TutorialVisto = v == "1";
                     if (k == "LimpezaFreq") LimpezaFreq = v;
                     if (k == "LimpezaItens") LimpezaItens = v;
                     if (k == "LimpezaUltima") LimpezaUltima = v;
@@ -49,7 +50,7 @@ namespace OtimizadorJogos
             {
                 Directory.CreateDirectory(Log.Dir);
                 File.WriteAllText(FilePath, "Animacoes=" + (Animacoes ? "1" : "0") + "\r\nVerificarAtualizacao=" + (VerificarAtualizacao ? "1" : "0") +
-                    "\r\nMedirFps=" + (MedirFps ? "1" : "0") + "\r\nLimpezaFreq=" + LimpezaFreq + "\r\nLimpezaItens=" + LimpezaItens + "\r\nLimpezaUltima=" + LimpezaUltima + "\r\n");
+                    "\r\nMedirFps=" + (MedirFps ? "1" : "0") + "\r\nTutorialVisto=" + (TutorialVisto ? "1" : "0") + "\r\nLimpezaFreq=" + LimpezaFreq + "\r\nLimpezaItens=" + LimpezaItens + "\r\nLimpezaUltima=" + LimpezaUltima + "\r\n");
             }
             catch { }
         }
@@ -656,6 +657,10 @@ namespace OtimizadorJogos
             await Task.Run(() => auto = AppStartup.Get());
             if (ver != version) return;
             ClearContent();
+
+            Section("Ajuda");
+            Add(Card("Tutorial: o que ativar e o que não ativar", "Passo a passo de 2 minutos com o caminho seguro para otimizar o PC.", Cor.Accent, null,
+                     Btn("Ver tutorial", () => ShowTutorial(tutStep))));
 
             Section("Preferências");
             Add(Card("Abrir o " + AppInfo.Nome + " junto com o Windows", "O app abre sozinho quando você entra no Windows, sem pedir permissão.", auto ? Cor.Green : Cor.Gray, null,

@@ -180,6 +180,12 @@ namespace OtimizadorJogos
                 navs["Visao"].IsChecked = true;
                 if (Settings.VerificarAtualizacao) CheckUpdate(true);
                 Task.Run(() => { Updater.CleanTemp(); GameMode.RefreshWatcherIfOld(); });
+                if (!Settings.TutorialVisto)
+                {
+                    var tt = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+                    tt.Tick += (s2, e2) => { if (dialogOpen) return; tt.Stop(); ShowTutorial(); };
+                    tt.Start();
+                }
             };
         }
 
